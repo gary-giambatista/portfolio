@@ -22,7 +22,7 @@ export type Shot =
 
 export type EntryJa = {
   title?: string; kind?: string; sub?: string; text?: string;
-  points?: string[]; stats?: string[]; tips?: ([string, string] | null)[]; links?: string[];
+  points?: string[]; stats?: string[]; tips?: ([string, string] | null)[]; links?: string[]; linkGroups?: string[];
 };
 
 export type Entry = {
@@ -30,7 +30,8 @@ export type Entry = {
   kind: string; dates: string; sub: string;
   compact?: boolean; text?: string;
   points?: string[]; skills?: string[];
-  extra?: { stats?: Stat[]; links?: Link[]; note?: string };
+  /** linkGroups splits links into labelled rows: [label, how many links] in order. */
+  extra?: { stats?: Stat[]; links?: Link[]; linkGroups?: [string, number][]; note?: string };
   shot?: Shot;
   ja?: EntryJa;
 };
@@ -67,7 +68,8 @@ export const eras: Era[] = [
         skills: ["TypeScript", "React Native", "Expo", "Convex", "Clerk", "FSRS", "Hanzi Writer", "Vitest"],
         extra: {
           stats: [["161", "commits in 7 weeks", ["161 commits", "Sep 10 – Oct 26, 2026"]], ["2,136", "kanji in scope", ["The jōyō kanji", "Japan's official list of everyday characters"]]],
-          links: [["Join the iOS beta on TestFlight ↗", TESTFLIGHT], ["Download the Android build ↗", ANDROID_BUILD], ["Watch the demo video", ROUTES.kanjiDemo], ["Tour every screen ↗", KANJI_TOUR]],
+          links: [["iOS beta on TestFlight ↗", TESTFLIGHT], ["Android build ↗", ANDROID_BUILD], ["Demo video →", ROUTES.kanjiDemo], ["App tour ↗", KANJI_TOUR]],
+          linkGroups: [["Try it", 2], ["See it", 2]],
         },
         shot: "demo",
         ja: { kind: "個人開発", sub: "<b>iOS・Androidアプリ</b> · パブリックベータ公開中",
@@ -75,7 +77,7 @@ export const eras: Era[] = [
             "ExpoとReact Nativeで構築し、バックエンドにConvex、ログインにClerkを採用。復習のスケジュールにはFSRSアルゴリズムを使っています。",
             "カリキュラム、データモデル、アクセスルールを自分で設計し、各チェックポイントでAIコーディングエージェントを指揮しました。240件以上の自動テストで品質を支えています。"],
           stats: ["7週間のコミット数", "対象の漢字数"], tips: [["161コミット", "2026年9月10日〜10月26日"], ["常用漢字", "日常で使う漢字として国が定めた一覧"]],
-          links: ["TestFlightでiOSベータに参加 ↗", "Android版をダウンロード ↗", "デモ動画を見る", "全画面ツアー ↗"] } },
+          links: ["TestFlightでiOSベータ ↗", "Android版 ↗", "デモ動画 →", "全画面ツアー ↗"], linkGroups: ["試す", "見る"] } },
       { id: "se1", type: "work", title: "Rebuy Engine", start: D(2026, 2), end: D(2026, 7),
         kind: "Software Engineer 1", dates: "Feb 2026 – Jul 2026", sub: "<b>Software Engineer 1</b> · Remote",
         points: [

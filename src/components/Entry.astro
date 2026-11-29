@@ -28,6 +28,12 @@ const ex = e.extra ?? {};
 const IMAGES = { youfilter, "spaced-cards": spacedCards, katacard, "rebuy-merchandising-widgets": rebuyWidgets, "rebuy-smart-cart": rebuyCart };
 const photo = typeof e.shot === "object" ? e.shot : null;
 const isExternal = (h: string) => h.startsWith("http");
+// Links render as one row, or as labelled rows when extra.linkGroups splits them (e.g. "Try it" / "See it").
+const indexed = (ex.links ?? []).map(([l, h], i) => [l, h, i] as const);
+let next = 0;
+const linkRows = ex.linkGroups
+  ? ex.linkGroups.map(([label, n], g) => ({ label, labelJa: J.linkGroups?.[g], items: indexed.slice(next, next += n) }))
+  : [{ label: undefined as string | undefined, labelJa: undefined as string | undefined, items: indexed }];
 // The badge cap shows the organization's or project's own icon (from its site; Kanji Kaku's from the app);
 // entries without one keep their pattern.
 const LOGOS: Record<string, ImageMetadata> = {
@@ -77,10 +83,17 @@ const logo = LOGOS[e.id];
         })}
         {ex.stats && ex.links && <span class="divider"></span>}
         {ex.links && (
-          <span class="link-set">
-            {ex.links.map(([l, h], i) => h
-              ? <a href={h} {...(isExternal(h) ? { target: "_blank", rel: "noopener" } : {})}><T en={l} ja={J.links?.[i]} /></a>
-              : <span class="soon mono">{l.replace(" ↗", "")} · link soon</span>)}
+          <span class:list={["link-set", { grouped: linkRows[0].label }]}>
+            {linkRows.map(row => (
+              <span class="link-row">
+                {row.label && <span class="link-label"><T en={row.label} ja={row.labelJa} /></span>}
+                <span class="link-items">
+                  {row.items.map(([l, h, i]) => h
+                    ? <a href={h} {...(isExternal(h) ? { target: "_blank", rel: "noopener" } : {})}><T en={l} ja={J.links?.[i]} /></a>
+                    : <span class="soon mono">{l.replace(" ↗", "")} · link soon</span>)}
+                </span>
+              </span>
+            ))}
           </span>
         )}
         {ex.note && <span class="note">{ex.note}</span>}
