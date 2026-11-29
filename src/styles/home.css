@@ -212,6 +212,8 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .extra .stat[data-tip] { gap: 8px; }
 .extra .stat b { font-family: var(--font-display); font-size: 22px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
 .extra .stat span { font: 400 11px/1.2 var(--font-mono); color: var(--muted); }
+/* links wrap as one group, so a long list stays together to the right of the stats */
+.extra .link-set { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; flex: 1 1 260px; min-width: 0; }
 .extra .divider { width: 1px; align-self: stretch; background: var(--rule); }
 .extra .soon { color: var(--muted); cursor: default; }
 .extra .note { font: 400 12px/1.4 var(--font-mono); color: var(--muted); }

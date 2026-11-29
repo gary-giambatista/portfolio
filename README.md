@@ -53,9 +53,16 @@ The home page is bilingual. Both languages are in the DOM (`.l-en` and `.l-ja` s
 
 The blog, About page, widgets and kanji pad are English-only for now. To add Japanese to a component, wrap each string in `<T en="…" ja="…" />` (`src/components/T.astro`), use `L(en, ja)` for script-generated text (`src/lib/i18n.ts`), and pass `bilingual` to the page's `Base` layout so the visitor's language is restored before paint.
 
-## Kanji Kaku video (not added yet)
+## Kanji Kaku demo and app tour
 
-`src/components/PhoneVideo.astro` is ready for the screen recording: a muted, looping video in a phone frame with a poster. It loads only near the viewport and never autoplays with reduced motion. To add it:
+The Kanji Kaku timeline entry keeps the live writing demo (`KanjiPad`) as its picture and links out to two fuller showcases:
+
+- **Demo video:** a 4:5 video with titles, embedded in the job search post (`src/content/blog/looking-for-a-job-in-2026.mdx`). Its `<figure id="demo">` is the target of `ROUTES.kanjiDemo`, so keep that id if the embed changes. The files are `public/media/kanji-kaku-beta-demo-v4-web.mp4` and its `-poster.jpg`.
+- **App tour:** every screen with captions, published as a public Claude artifact (`KANJI_TOUR` in `src/config/links.ts`). It's updated separately from this repo, so it can trail the app. Its footer says when the screens were captured.
+
+Both links are in the entry's `extra.links` in `src/content/timeline.ts`, with Japanese labels in `ja.links`.
+
+`src/components/PhoneVideo.astro` is unused. It's kept for a possible future raw screen recording: a muted, looping video in a phone frame with a poster, loaded only near the viewport and never autoplayed with reduced motion. The finished demo video doesn't fit it, since it isn't a phone-shaped recording. To use it:
 
 ```sh
 # 1. Compress (no audio, 590px wide, 30 fps). Aim for about 1 MB per 15 seconds.

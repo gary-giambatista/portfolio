@@ -8,6 +8,8 @@ export const RESUME = "/gary-giambatista-resume-public.pdf";
 export const SITE_HISTORY = "https://github.com/gary-giambatista/portfolio/commits/main/";
 
 export const TESTFLIGHT = "https://testflight.apple.com/join/y8edJzEH";
+/** Kanji Kaku's app tour: every screen, captioned, as a public Claude artifact. */
+export const KANJI_TOUR = "https://claude.ai/artifact/6bN2Zf6twycFTBK7GypbUd";
 export const ANDROID_BUILD = "https://expo.dev/artifacts/eas/dvjJyH29PSoPIvDw0GrXJ_xhx5PXUcYDo3ggrwjLK7s.apk";
 
 export const SOCIAL = {
@@ -32,4 +34,6 @@ export const ROUTES = {
   about: "/about/",
   blog: "/blog/",
   howItsBuilt: "/blog/how-its-built/",
+  /** The Kanji Kaku demo video, embedded in the job search post. */
+  kanjiDemo: "/blog/looking-for-a-job-in-2026/#demo",
 } as const;

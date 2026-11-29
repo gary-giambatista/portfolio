@@ -131,7 +131,7 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .prose > .demo { max-width: 900px; }
 
 /* A portrait (4:5) video, centered and capped so it doesn't dominate the column. width/height on the element reserve its space. */
-.prose > .clip { max-width: 480px; margin-block: 28px 24px; }
+.prose > .clip { max-width: 480px; margin-block: 28px 24px; scroll-margin-top: 80px; } /* #demo is linked from the home page */
 /* The app links: two filled buttons side by side, centered under the video. They stack on narrow phones. */
 .prose > .try { margin-block: 0 8px; text-align: center; }
 .try-label { display: block; font: 500 12px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }

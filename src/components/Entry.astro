@@ -76,9 +76,13 @@ const logo = LOGOS[e.id];
             : <span class="stat"><b>{n}</b><span><T en={l} ja={J.stats?.[i]} /></span></span>;
         })}
         {ex.stats && ex.links && <span class="divider"></span>}
-        {(ex.links ?? []).map(([l, h], i) => h
-          ? <a href={h} {...(isExternal(h) ? { target: "_blank", rel: "noopener" } : {})}><T en={l} ja={J.links?.[i]} /></a>
-          : <span class="soon mono">{l.replace(" ↗", "")} · link soon</span>)}
+        {ex.links && (
+          <span class="link-set">
+            {ex.links.map(([l, h], i) => h
+              ? <a href={h} {...(isExternal(h) ? { target: "_blank", rel: "noopener" } : {})}><T en={l} ja={J.links?.[i]} /></a>
+              : <span class="soon mono">{l.replace(" ↗", "")} · link soon</span>)}
+          </span>
+        )}
         {ex.note && <span class="note">{ex.note}</span>}
       </div>
     )}
