@@ -10,7 +10,7 @@ export const SITE_HISTORY = "https://github.com/gary-giambatista/portfolio/commi
 export const TESTFLIGHT = "https://testflight.apple.com/join/y8edJzEH";
 /** Kanji Kaku's app tour: every screen, captioned, as a public Claude artifact. */
 export const KANJI_TOUR = "https://claude.ai/artifact/6bN2Zf6twycFTBK7GypbUd";
-export const ANDROID_BUILD = "https://expo.dev/artifacts/eas/dvjJyH29PSoPIvDw0GrXJ_xhx5PXUcYDo3ggrwjLK7s.apk";
+export const ANDROID_BUILD = "https://expo.dev/artifacts/eas/2mHn2rUEpiirSSA5K7S9VTy2_2lY2HIELNWQJHGxWRI.apk";
 
 export const SOCIAL = {
   github: { href: "https://github.com/gary-giambatista", handle: "@gary-giambatista" },
