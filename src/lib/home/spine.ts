@@ -1,8 +1,9 @@
 /**
  * Spine ink: one long brush stroke down the timeline, revealed in step with the scroll.
  * The same ink-tip position drives the dot highlight, so a dot lights up exactly when the ink reaches it.
+ * The tip is also a light: lit smoke rises from it into the wet stroke above, and puffs as the tip passes a node.
  */
-import { buildBrush, type BrushPt } from "../ink/builders";
+import { buildBrush, buildWash, type BrushPt } from "../ink/builders";
 import { paint, type Seg } from "../ink/paint";
 import { rng, smooth } from "../ink/random";
 import { reduceMotion } from "../motion";
@@ -14,10 +15,14 @@ const tl = document.getElementById("timeline")!;
 const spineInk = document.createElement("canvas"), inkTip = document.createElement("span");
 spineInk.className = "spine-ink"; inkTip.className = "ink-tip";
 spineInk.setAttribute("aria-hidden", "true"); inkTip.setAttribute("aria-hidden", "true");
-tl.prepend(spineInk, inkTip);
+// Three wisps of the ink wash, rising on staggered cycles through the tip's light.
+const tipSmoke = document.createElement("div");
+tipSmoke.className = "tip-smoke"; tipSmoke.setAttribute("aria-hidden", "true");
+tipSmoke.innerHTML = "<i><canvas></canvas></i><i><canvas></canvas></i><i><canvas></canvas></i>";
+tl.prepend(tipSmoke, spineInk, inkTip);
 const spineDrop = tl.querySelector(".spine-drop");
 
-let spineLen = 0, lastTip = 0, lastTipTime = 0, tipRest = 0;
+let spineLen = 0, lastTip = 0, lastTipTime = 0, tipRest = 0, nodeYs: number[] = [], smokeKey = "";
 const NODE_OFFSET = 15; // node centre, measured from the top of its entry
 const BOTTOM_GAP = 136; // the spine stops this far above the timeline's end
 export const nodeY = (el: HTMLElement) => el.getBoundingClientRect().top - tl.getBoundingClientRect().top + NODE_OFFSET;
@@ -47,6 +52,8 @@ export function layoutSpineInk() {
   const nodes = visibleEntries().map(e => nodeY(entryEl(e.id)));
   const color = getComputedStyle(spineInk).getPropertyValue("--brush").trim() || "#1A2130";
   const key = [H, dpr, color, ...nodes.map(Math.round)].join(",");
+  nodeYs = nodes;
+  paintTipSmoke();
   if (key === layoutKey) return updateSpineInk();
   layoutKey = key;
 
@@ -88,8 +95,25 @@ export function layoutSpineInk() {
   idle(next);
 }
 
+/** Paints the smoke wisps once per size and theme (each is a seeded ink wash, so they never change shape). */
+function paintTipSmoke() {
+  const cs = [...tipSmoke.querySelectorAll("canvas")], w = cs[0].clientWidth, h = cs[0].clientHeight;
+  const color = getComputedStyle(tipSmoke).getPropertyValue("--smoke").trim(), key = `${color}|${w}x${h}`;
+  if (!w || key === smokeKey) return;
+  smokeKey = key;
+  cs.forEach((c, k) => {
+    const d = Math.min(2, devicePixelRatio || 1);
+    c.width = Math.round(w * d); c.height = Math.round(h * d);
+    const ctx = c.getContext("2d")!;
+    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = color;
+    paint(ctx, buildWash(w, h, 901 + k * 77));
+  });
+}
+function puff() { tipSmoke.classList.remove("puff"); void tipSmoke.offsetWidth; tipSmoke.classList.add("puff"); }
+
 export function updateSpineInk() {
-  const tip = tipPosition(), now = performance.now();
+  const tip = tipPosition(), now = performance.now(), prev = lastTip;
   const v = Math.abs(tip - lastTip) / Math.max(16, now - lastTipTime) * 16; // px per frame
   lastTip = tip; lastTipTime = now;
   inkMask(spineInk, tip);
@@ -98,6 +122,9 @@ export function updateSpineInk() {
   inkTip.style.setProperty("--stretch", String(stretch));
   clearTimeout(tipRest); tipRest = window.setTimeout(() => inkTip.style.setProperty("--stretch", "1"), 90);
   inkTip.style.opacity = tip > 4 && tip < spineLen - 4 ? "1" : "0";
+  tipSmoke.style.transform = `translateY(${tip}px)`;
+  tipSmoke.classList.toggle("on", tip > 4 && tip < spineLen - 4);
+  if (!reduceMotion && nodeYs.some(ny => (prev < ny && tip >= ny) || (prev > ny && tip <= ny))) puff();
   spineDrop?.classList.toggle("filled", tip >= spineLen - 1);
 }
 

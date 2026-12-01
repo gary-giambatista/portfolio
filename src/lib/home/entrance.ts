@@ -1,66 +1,28 @@
 /**
- * Entry entrances and the lit smoke behind the active entry.
+ * Entry entrances.
  *
  * Entrance ("file flip", scroll-scrubbed): each entry's content is hinged at its top edge and swings down into
  * place as it scrolls up the screen, its lines trailing a beat behind; leaving the top, it tips back and fades.
  * It runs every time, in both directions, and is purely a function of scroll position, so J/K, the ruler and
  * the palette can jump anywhere and the entry is simply in the right pose. Entries already on screen when the
  * page loads start in place.
- *
- * Lit smoke: the active entry (chosen by the ink tip in timeline.ts) gets two layers of the ink wash drifting
- * through a soft light from the spine side, like a cloud catching light.
  */
-import { buildWash } from "../ink/builders";
-import { paint } from "../ink/paint";
 import { reduceMotion } from "../motion";
-import { onThemeChange } from "../theme";
 
 /** How far you scroll for a flip to complete, in 42%-of-viewport units (the prototype's "1800ms"). */
 const FLIP = 1.8;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
-type Item = { el: HTMLElement; grid: HTMLElement; lines: HTMLElement[]; smoke: HTMLElement; pose: string; linesPose: string; painted: string };
+type Item = { el: HTMLElement; grid: HTMLElement; lines: HTMLElement[]; pose: string; linesPose: string };
 
 export function initEntrances() {
   const items: Item[] = [...document.querySelectorAll<HTMLElement>(".timeline .entry")].map(el => {
     const grid = el.querySelector<HTMLElement>(".entry-grid")!;
     // In reading order: the header, each point, the skills, then the shot, widget and links beside or below.
     const lines = [...grid.querySelectorAll<HTMLElement>(":scope > div > .entry-head, :scope > div > .points > li, :scope > div > .skills-label, :scope > div > .skills, :scope > div > p, :scope > :not(:first-child)")];
-    const smoke = document.createElement("div");
-    smoke.className = "lit-smoke"; smoke.setAttribute("aria-hidden", "true");
-    smoke.innerHTML = "<canvas></canvas><canvas></canvas>";
-    el.prepend(smoke);
-    return { el, grid, lines, smoke, pose: "", linesPose: "", painted: "" };
+    return { el, grid, lines, pose: "", linesPose: "" };
   });
-
-  /* ---------- Lit smoke ---------- */
-  function paintSmoke(it: Item) {
-    const color = getComputedStyle(it.smoke).getPropertyValue("--smoke").trim();
-    const key = `${color}|${it.smoke.clientWidth}x${it.smoke.clientHeight}`;
-    if (!it.smoke.clientWidth || it.painted === key) return;
-    it.painted = key;
-    const seed = it.el.id.length * 37 + it.el.id.charCodeAt(0);
-    it.smoke.querySelectorAll("canvas").forEach((c, k) => {
-      const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
-      c.width = Math.round(w * d); c.height = Math.round(h * d);
-      const ctx = c.getContext("2d")!;
-      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = color;
-      paint(ctx, buildWash(w, h, seed + k * 101));
-    });
-  }
-  // Paint an entry's smoke the moment it becomes active (timeline.ts toggles the class).
-  const mo = new MutationObserver(recs => recs.forEach(r => {
-    const it = items.find(i => i.el === r.target);
-    if (it?.el.classList.contains("active")) paintSmoke(it);
-  }));
-  items.forEach(it => mo.observe(it.el, { attributes: true, attributeFilter: ["class"] }));
-  const repaint = () => items.forEach(it => { it.painted = ""; if (it.el.classList.contains("active")) paintSmoke(it); });
-  onThemeChange(repaint);
-  let rz = 0;
-  addEventListener("resize", () => { clearTimeout(rz); rz = window.setTimeout(repaint, 200); });
-  repaint();
 
   if (reduceMotion) return;
 
