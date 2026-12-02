@@ -8,23 +8,55 @@
  * page loads start in place.
  */
 import { reduceMotion } from "../motion";
+import { onThemeChange } from "../theme";
+import { buildWash } from "../ink/builders";
+import { paint } from "../ink/paint";
 
 /** How far you scroll for a flip to complete, in 42%-of-viewport units (the prototype's "1800ms"). */
 const FLIP = 1.8;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
-type Item = { el: HTMLElement; grid: HTMLElement; lines: HTMLElement[]; pose: string; linesPose: string };
+type Item = { el: HTMLElement; grid: HTMLElement; lines: HTMLElement[]; fog: HTMLElement; pose: string; linesPose: string; fogPose: string };
+
+/**
+ * The cloud veil: two soft washes painted once per theme and shared by every entry as CSS backgrounds
+ * (--cloud-1/--cloud-2 on the timeline), so a page of entries costs two small images, not a canvas each.
+ */
+let cloudKey = "", cloudUrls: string[] = [];
+function paintClouds(tl: HTMLElement, probe: HTMLElement) {
+  const color = getComputedStyle(probe).getPropertyValue("--cloud").trim();
+  if (!color || color === cloudKey) return;
+  cloudKey = color;
+  const W = 560, H = 400;
+  [0, 1].forEach(k => {
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const ctx = c.getContext("2d")!; ctx.fillStyle = color;
+    paint(ctx, buildWash(W, H, 1301 + k * 211));
+    c.toBlob(b => {
+      if (!b || cloudKey !== color) return;
+      if (cloudUrls[k]) URL.revokeObjectURL(cloudUrls[k]);
+      cloudUrls[k] = URL.createObjectURL(b);
+      tl.style.setProperty(`--cloud-${k + 1}`, `url(${cloudUrls[k]})`);
+    });
+  });
+}
 
 export function initEntrances() {
   const items: Item[] = [...document.querySelectorAll<HTMLElement>(".timeline .entry")].map(el => {
     const grid = el.querySelector<HTMLElement>(".entry-grid")!;
     // In reading order: the header, each point, the skills, then the shot, widget and links beside or below.
     const lines = [...grid.querySelectorAll<HTMLElement>(":scope > div > .entry-head, :scope > div > .points > li, :scope > div > .skills-label, :scope > div > .skills, :scope > div > p, :scope > :not(:first-child)")];
-    return { el, grid, lines, pose: "", linesPose: "" };
+    const fog = document.createElement("div");
+    fog.className = "entry-fog"; fog.setAttribute("aria-hidden", "true");
+    fog.innerHTML = "<i></i><i></i>";
+    return { el, grid, lines, fog, pose: "", linesPose: "", fogPose: "" };
   });
 
   if (reduceMotion) return;
+  items.forEach(it => it.el.append(it.fog));
+  const tl = document.querySelector<HTMLElement>(".timeline");
+  if (tl && items[0]) { paintClouds(tl, items[0].fog); onThemeChange(() => paintClouds(tl, items[0].fog)); }
 
   /* ---------- Entrance: a pure function of scroll position ---------- */
   function update() {
@@ -33,23 +65,34 @@ export function initEntrances() {
       if (it.el.classList.contains("hidden")) continue;
       const r = it.el.getBoundingClientRect();
       const p = r.top + scrollY < vh * .8 ? 1 : clamp((vh * .96 - r.top) / (vh * .42 * FLIP));
-      let pose = "", origin = "50% 0", opacity = "";
+      let pose = "", origin = "50% 0", opacity = "", fog = 0, drop = 0;
       if (p < 1) {
         const e = easeOut(p);
         pose = `perspective(1400px) rotateX(${(-82 * (1 - e)).toFixed(2)}deg)`;
         opacity = clamp(e * 1.4).toFixed(3);
+        // The cloud thins and sinks away as the entry swings flat; it is gone exactly when the flip lands.
+        fog = 1 - easeOut(clamp(p * 1.08)); drop = (1 - fog) * 70;
       } else {
         // Leaving the top: tip back and fade, like a page turning away.
         const f = clamp(r.bottom / (vh * .32));
         if (f < 1) {
           pose = `perspective(1400px) rotateX(${((1 - f) * 12).toFixed(2)}deg) translateY(${(-(1 - f) * 14).toFixed(1)}px) scale(${(1 - (1 - f) * .03).toFixed(4)})`;
           origin = "50% 100%"; opacity = (.2 + .8 * f).toFixed(3);
+          // Leaving the top, cloud settles down onto it from above (never rising).
+          fog = 1 - f; drop = -(1 - fog) * 70;
         }
       }
       const key = pose + opacity;
       if (key !== it.pose) {
         it.pose = key;
         it.grid.style.transform = pose; it.grid.style.transformOrigin = pose ? origin : ""; it.grid.style.opacity = opacity;
+      }
+      const fk = fog < .005 ? "" : `${fog.toFixed(3)}|${drop.toFixed(1)}`;
+      if (fk !== it.fogPose) {
+        it.fogPose = fk;
+        it.fog.style.opacity = fk ? fog.toFixed(3) : "";
+        it.fog.style.transform = fk ? `translateY(${drop.toFixed(1)}px)` : "";
+        it.fog.classList.toggle("on", !!fk);
       }
       // Lines trail the flip a little; all of them are home exactly when the flip is.
       // (Below the screen p is 0 and above it 1, so off-screen entries are only written once.)
