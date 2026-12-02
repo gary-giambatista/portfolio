@@ -10,7 +10,7 @@ import { reduceMotion } from "../motion";
 import { onThemeChange } from "../theme";
 import { buildWave } from "./waves";
 
-type Flight = { el: HTMLElement; svg: SVGSVGElement; path?: SVGPathElement; trail?: SVGPathElement; plane?: SVGUseElement; len?: number; x0?: number; x1?: number; dims?: [number, number, number, number, number]; waveKey?: string; raw?: number; heading?: number; turn?: number; turning?: number; pos?: ReturnType<typeof planeAt> };
+type Flight = { el: HTMLElement; svg: SVGSVGElement; path?: SVGPathElement; trail?: SVGPathElement; plane?: SVGUseElement; len?: number; x0?: number; x1?: number; dims?: [number, number, number, number, number]; waveKey?: string; raw?: number; heading?: number; turn?: number; turning?: number; pos?: ReturnType<typeof planeAt>; top?: number; h?: number; drawn?: boolean };
 const tl = document.getElementById("timeline")!;
 const flights: Flight[] = [...document.querySelectorAll<HTMLElement>(".flight")].map(el => ({ el, svg: el.querySelector("svg")! }));
 
@@ -31,16 +31,22 @@ export function layoutFlights() {
     la.setAttribute("x", String(x0)); la.setAttribute("y", String(yb + 24)); lb.setAttribute("x", String(x1)); lb.setAttribute("y", String(yb + 24));
     const yr = f.svg.querySelector(".yr")!; yr.setAttribute("x", String((x0 + x1) / 2)); yr.setAttribute("y", String((2 * yb - 60) / 8 + 34));
     f.plane = f.svg.querySelector<SVGUseElement>(".plane")!;
-    f.x0 = x0; f.x1 = x1; f.dims = [W, H, x0, x1, yb];
-    paintWaveIfNear(f);
+    f.x0 = x0; f.x1 = x1; f.dims = [W, H, x0, x1, yb]; f.drawn = false;
   }
+  measureFlights();
+  flights.forEach(paintWaveIfNear);
   updateFlights();
+}
+
+/** Band positions on the page, measured only when layout changes, so scrolling never reads layout. */
+function measureFlights() {
+  for (const f of flights) { const r = f.el.getBoundingClientRect(); f.top = r.top + scrollY; f.h = r.height; }
 }
 
 /** Waves are painted only once their band is within two screens, so a fresh page load never pays for them. */
 function paintWaveIfNear(f: Flight) {
   if (!f.dims) return;
-  const r = f.el.getBoundingClientRect();
+  const top = f.top! - scrollY, r = { top, bottom: top + f.h! };
   if (r.top < innerHeight * 3 && r.bottom > -innerHeight * 2) paintWave(f, ...f.dims);
 }
 
@@ -80,8 +86,10 @@ export function updateFlights() {
   for (const f of flights) {
     if (!f.len || !f.path) continue;
     paintWaveIfNear(f);
-    const r = f.el.getBoundingClientRect();
-    const raw = reduceMotion ? 1 : Math.min(1, Math.max(0, (vh * .9 - r.top) / (vh * .62)));
+    const top = f.top! - scrollY;
+    const raw = reduceMotion ? 1 : Math.min(1, Math.max(0, (vh * .9 - top) / (vh * .62)));
+    if (raw === f.raw && f.drawn) continue; // parked at either end: nothing to redraw
+    f.drawn = true;
     const pos = f.pos = planeAt(f.path, f.len, reduceMotion ? 1 : 1 - easeInOut(raw));
     if (f.raw !== undefined && raw !== f.raw) f.heading = raw > f.raw ? 180 : 0;
     f.raw = raw;
@@ -104,7 +112,9 @@ export function updateFlights() {
 }
 
 export function initFlights() {
-  addEventListener("scroll", updateFlights, { passive: true });
+  let q = 0;
+  addEventListener("scroll", () => { if (!q) q = requestAnimationFrame(() => { q = 0; updateFlights(); }); }, { passive: true });
+  if ("ResizeObserver" in window) new ResizeObserver(() => { measureFlights(); updateFlights(); }).observe(document.body);
   addEventListener("resize", layoutFlights);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(layoutFlights);
   onThemeChange(layoutFlights);

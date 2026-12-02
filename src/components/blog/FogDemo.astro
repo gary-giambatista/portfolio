@@ -1,0 +1,88 @@
+---
+/** Demo: a scaled-down timeline in its own scroll box, running the home page's real entrance and cloud code. */
+import "~/styles/fog.css";
+
+const ENTRIES = [["2026", "Kanji Kaku"], ["2026", "Software Engineer 1"], ["2024", "YouFilter.ai"], ["2024", "Associate Engineer"], ["2023", "Katacard"], ["2022", "Back from Japan"], ["2019", "Moved to Japan"], ["2016", "First job"]];
+const BARS = [[94, 81, 58], [88, 92, 46], [90, 70, 64], [84, 88, 52]];
+---
+<figure class="demo" aria-labelledby="fogCap">
+  <div class="scrolly-wrap">
+    <div class="demo-stage fogbox" id="fogbox" tabindex="0" aria-label="Scrollable mini timeline with cloud over the entries">
+      <div class="fog-track" id="fogTrack">
+        {ENTRIES.map(([year, title], i) => (
+          <div class="fe">
+            <div class="fe-grid">
+              <small>{year}</small>
+              <b>{title}</b>
+              {BARS[i % BARS.length].map(w => <i class="bar" style={`width:${w}%`}></i>)}
+            </div>
+            <div class="entry-fog" aria-hidden="true"><i></i><i></i></div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div class="side">
+      <div><div class="readout">flip</div><div class="big" id="oFlip">100%</div></div>
+      <div><div class="readout">cloud</div><div class="big" id="oFog">0%</div></div>
+      <div class="fog-btns">
+        <button class="btn" type="button" data-layer="flip" aria-pressed="true">Flip</button>
+        <button class="btn" type="button" data-layer="fog" aria-pressed="true">Cloud</button>
+      </div>
+      <span class="readout">Scroll inside the box. The numbers follow the entry coming up from below. Turn a layer off to see the other on its own.</span>
+    </div>
+  </div>
+  <figcaption id="fogCap">Live: the timeline's own entrance and cloud code, scaled down. An entry is clear exactly when it lands flat, and the cloud only ever moves downward.</figcaption>
+</figure>
+
+<script>
+  import { entrancePose, lineReveal, paintClouds } from "~/lib/home/entrance";
+  import { onThemeChange } from "~/lib/theme";
+
+  const $ = (id: string) => document.getElementById(id)!;
+  const box = $("fogbox"), track = $("fogTrack");
+  const items = [...track.querySelectorAll<HTMLElement>(".fe")].map(el => ({
+    el, grid: el.querySelector<HTMLElement>(".fe-grid")!, fog: el.querySelector<HTMLElement>(".entry-fog")!,
+    lines: [...el.querySelectorAll<HTMLElement>(".fe-grid > *")], top: 0, h: 0,
+  }));
+  const layer = { flip: true, fog: true };
+  let H = 0, landedBelow = 0;
+
+  // Positions inside the box, measured only when its size changes (the same rule as the home page).
+  function measure() {
+    H = box.clientHeight;
+    items.forEach(it => { it.top = it.el.offsetTop; it.h = it.el.offsetHeight; });
+    landedBelow = H * .8; // entries already in view before you scroll start flat, as on the home page
+    update();
+  }
+  function update() {
+    const s = box.scrollTop;
+    let shown: { p: number; fog: number } | null = null;
+    for (const it of items) {
+      const top = it.top - s, pose = entrancePose(top, top + it.h, H, it.top < landedBelow, 40);
+      const flip = layer.flip && pose.pose;
+      it.grid.style.transform = flip ? pose.pose : ""; it.grid.style.transformOrigin = flip ? pose.origin : "";
+      it.grid.style.opacity = layer.flip ? pose.opacity : "";
+      it.lines.forEach((x, i) => {
+        const l = layer.flip && pose.p < 1 ? lineReveal(pose.p, i) : null;
+        x.style.opacity = l ? l.opacity : ""; x.style.transform = l ? l.transform : "";
+      });
+      const on = layer.fog && pose.fog >= .005;
+      it.fog.classList.toggle("on", on);
+      it.fog.style.opacity = on ? pose.fog.toFixed(3) : "";
+      it.fog.style.transform = on ? `translateY(${pose.drop.toFixed(1)}px)` : "";
+      if (!shown && pose.p < 1 && top < H) shown = pose;
+    }
+    $("oFlip").textContent = Math.round((shown ? shown.p : 1) * 100) + "%";
+    $("oFog").textContent = Math.round((shown ? shown.fog : 0) * 100) + "%";
+  }
+
+  let ticking = false;
+  box.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } }, { passive: true });
+  document.querySelectorAll<HTMLElement>("[data-layer]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.layer as keyof typeof layer;
+    layer[k] = !layer[k]; b.setAttribute("aria-pressed", String(layer[k])); update();
+  }));
+  const paint = () => paintClouds(track, items[0].fog);
+  paint(); onThemeChange(paint);
+  if ("ResizeObserver" in window) new ResizeObserver(measure).observe(box); else measure();
+</script>

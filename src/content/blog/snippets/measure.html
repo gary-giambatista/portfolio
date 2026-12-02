@@ -1,0 +1,10 @@
+<pre tabindex="0"><code><span class="tk-c">// Rarely: on resize, a filter, a font loading or a widget growing</span>
+entries.forEach(e =&gt; e.top = e.el.getBoundingClientRect().top + scrollY);
+
+<span class="tk-c">// Every frame while you scroll: no layout reads, only writes</span>
+<span class="tk-k">for</span> (<span class="tk-k">const</span> e <span class="tk-k">of</span> entries) {
+  <span class="tk-k">const</span> top = e.top - scrollY;
+  <span class="tk-k">const</span> { pose, opacity, fog, drop } = entrancePose(top, top + e.height, innerHeight, e.landed);
+  e.grid.style.transform = pose;   e.grid.style.opacity = opacity;
+  e.fog.style.opacity = fog;       e.fog.style.transform = <span class="tk-s">`translateY(${drop}px)`</span>;
+}</code></pre>

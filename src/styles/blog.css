@@ -67,6 +67,16 @@ input[type="range"]::-moz-range-thumb { width: 16px; height: 16px; border-radius
 .scrolly .tipline i { position: absolute; left: 0; right: 0; border-top: 1.5px dashed var(--indigo); }
 .scrolly .tipline span { position: absolute; right: 10px; transform: translateY(-120%); font: 500 11px/1 var(--font-mono); color: var(--indigo); background: var(--paper); padding: 2px 4px; border-radius: 4px; }
 .scrolly .maskviz { position: absolute; left: 34px; width: 52px; border: 1.5px dashed var(--indigo); border-radius: 8px; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--indigo) 25%, transparent)); }
+/* fog demo: mini entries in a scroll box, running the timeline's entrance + cloud code (FogDemo.astro, fog.css) */
+.fogbox { position: relative; height: 340px; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; }
+.fog-track { position: relative; display: grid; gap: 54px; padding: 34px 52px 230px; }
+.fe { position: relative; }
+.fe-grid { display: grid; gap: 9px; }
+.fe-grid small { font: 400 11.5px/1 var(--font-mono); color: var(--muted); }
+.fe-grid b { font: 600 20px/1.2 var(--font-display); margin-bottom: 4px; }
+.fe-grid .bar { display: block; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.fe .entry-fog { inset: -24px -34px -22px; }
+.fog-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .side { border-left: 1px solid var(--rule); padding: 18px; display: grid; align-content: start; gap: 14px; }
 .side .big { font: 700 28px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 /* 3. map */
