@@ -18,7 +18,8 @@ spineInk.setAttribute("aria-hidden", "true"); inkTip.setAttribute("aria-hidden",
 // Three wisps of the ink wash, rising on staggered cycles through the tip's light.
 const tipSmoke = document.createElement("div");
 tipSmoke.className = "tip-smoke"; tipSmoke.setAttribute("aria-hidden", "true");
-tipSmoke.innerHTML = "<i><canvas></canvas></i><i><canvas></canvas></i><i><canvas></canvas></i>";
+tipSmoke.innerHTML = "<b></b><i><canvas></canvas></i><i><canvas></canvas></i><i><canvas></canvas></i>";
+const smokeCore = tipSmoke.firstElementChild as HTMLElement;
 tl.prepend(tipSmoke, spineInk, inkTip);
 const spineDrop = tl.querySelector(".spine-drop");
 
@@ -101,16 +102,39 @@ function paintTipSmoke() {
   const color = getComputedStyle(tipSmoke).getPropertyValue("--smoke").trim(), key = `${color}|${w}x${h}`;
   if (!w || key === smokeKey) return;
   smokeKey = key;
+  // dpr 1: it's soft smoke, and smaller textures are cheaper to move every frame. The soft oval edge is baked
+  // into the pixels here rather than applied as a CSS mask, which would be recomputed as the wisps animate.
   cs.forEach((c, k) => {
-    const d = Math.min(2, devicePixelRatio || 1);
-    c.width = Math.round(w * d); c.height = Math.round(h * d);
+    c.width = w; c.height = h;
     const ctx = c.getContext("2d")!;
-    ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = color;
+    ctx.clearRect(0, 0, w, h); ctx.fillStyle = color;
     paint(ctx, buildWash(w, h, 901 + k * 77));
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(w / 2, h / 2);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    [[0, 1], [.25, .85], [.5, .45], [.72, .16], [.88, .04], [1, 0]].forEach(([o, a]) => g.addColorStop(o, `rgb(0 0 0 / ${a})`));
+    ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
+    ctx.globalCompositeOperation = "source-over";
   });
 }
-function puff() { tipSmoke.classList.remove("puff"); void tipSmoke.offsetWidth; tipSmoke.classList.add("puff"); }
+const PUFF: Keyframe[] = [{ opacity: .8, transform: "none" }, { opacity: 1, transform: "scale(1.45)", offset: .25 }, { opacity: .8, transform: "none" }];
+function puff() { smokeCore.animate(PUFF, { duration: 1400, easing: "cubic-bezier(.2, .7, .3, 1)" }); }
+
+/* The smoke trails the tip a touch. A per-frame ease toward the tip, rather than a CSS transition restarted by
+   every scroll event (which stutters), and it stops as soon as it has caught up. */
+let smokeY = NaN, smokeTarget = 0, smokeRaf = 0, smokeT = 0;
+function followSmoke(now: number) {
+  const k = 1 - Math.exp(-Math.max(0, now - smokeT) / 110); smokeT = Math.max(smokeT, now);
+  smokeY += (smokeTarget - smokeY) * k;
+  if (Math.abs(smokeTarget - smokeY) < .3) smokeY = smokeTarget;
+  tipSmoke.style.transform = `translate3d(0, ${smokeY.toFixed(1)}px, 0)`;
+  smokeRaf = smokeY === smokeTarget ? 0 : requestAnimationFrame(followSmoke);
+}
+function moveSmoke(tip: number) {
+  smokeTarget = tip;
+  if (reduceMotion || isNaN(smokeY)) { smokeY = tip; tipSmoke.style.transform = `translate3d(0, ${tip}px, 0)`; return; }
+  if (!smokeRaf) { smokeT = performance.now(); smokeRaf = requestAnimationFrame(followSmoke); }
+}
 
 export function updateSpineInk() {
   const tip = tipPosition(), now = performance.now(), prev = lastTip;
@@ -122,7 +146,7 @@ export function updateSpineInk() {
   inkTip.style.setProperty("--stretch", String(stretch));
   clearTimeout(tipRest); tipRest = window.setTimeout(() => inkTip.style.setProperty("--stretch", "1"), 90);
   inkTip.style.opacity = tip > 4 && tip < spineLen - 4 ? "1" : "0";
-  tipSmoke.style.transform = `translateY(${tip}px)`;
+  moveSmoke(tip);
   tipSmoke.classList.toggle("on", tip > 4 && tip < spineLen - 4);
   if (!reduceMotion && nodeYs.some(ny => (prev < ny && tip >= ny) || (prev > ny && tip <= ny))) puff();
   spineDrop?.classList.toggle("filled", tip >= spineLen - 1);
