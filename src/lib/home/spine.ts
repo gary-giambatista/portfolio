@@ -120,22 +120,6 @@ function paintTipSmoke() {
 const PUFF: Keyframe[] = [{ opacity: .8, transform: "none" }, { opacity: 1, transform: "scale(1.45)", offset: .25 }, { opacity: .8, transform: "none" }];
 function puff() { smokeCore.animate(PUFF, { duration: 1400, easing: "cubic-bezier(.2, .7, .3, 1)" }); }
 
-/* The smoke trails the tip a touch. A per-frame ease toward the tip, rather than a CSS transition restarted by
-   every scroll event (which stutters), and it stops as soon as it has caught up. */
-let smokeY = NaN, smokeTarget = 0, smokeRaf = 0, smokeT = 0;
-function followSmoke(now: number) {
-  const k = 1 - Math.exp(-Math.max(0, now - smokeT) / 110); smokeT = Math.max(smokeT, now);
-  smokeY += (smokeTarget - smokeY) * k;
-  if (Math.abs(smokeTarget - smokeY) < .3) smokeY = smokeTarget;
-  tipSmoke.style.transform = `translate3d(0, ${smokeY.toFixed(1)}px, 0)`;
-  smokeRaf = smokeY === smokeTarget ? 0 : requestAnimationFrame(followSmoke);
-}
-function moveSmoke(tip: number) {
-  smokeTarget = tip;
-  if (reduceMotion || isNaN(smokeY)) { smokeY = tip; tipSmoke.style.transform = `translate3d(0, ${tip}px, 0)`; return; }
-  if (!smokeRaf) { smokeT = performance.now(); smokeRaf = requestAnimationFrame(followSmoke); }
-}
-
 export function updateSpineInk() {
   const tip = tipPosition(), now = performance.now(), prev = lastTip;
   const v = Math.abs(tip - lastTip) / Math.max(16, now - lastTipTime) * 16; // px per frame
@@ -146,7 +130,7 @@ export function updateSpineInk() {
   inkTip.style.setProperty("--stretch", String(stretch));
   clearTimeout(tipRest); tipRest = window.setTimeout(() => inkTip.style.setProperty("--stretch", "1"), 90);
   inkTip.style.opacity = tip > 4 && tip < spineLen - 4 ? "1" : "0";
-  moveSmoke(tip);
+  tipSmoke.style.transform = `translate3d(0, ${tip}px, 0)`; // moves with the dot, in the same frame
   tipSmoke.classList.toggle("on", tip > 4 && tip < spineLen - 4);
   if (!reduceMotion && nodeYs.some(ny => (prev < ny && tip >= ny) || (prev > ny && tip <= ny))) puff();
   spineDrop?.classList.toggle("filled", tip >= spineLen - 1);

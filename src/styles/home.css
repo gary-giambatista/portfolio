@@ -293,12 +293,12 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 /* Tip smoke (lib/home/spine.ts): the ink tip is a light, and lit smoke rises from it into the wet stroke above.
    Kumo: gray smoke lit white; in dark mode, faint silver. It trails the tip a little and puffs at each node. */
 .tip-smoke { position: absolute; top: -340px; left: calc(var(--spine-x) - 130px); width: 260px; height: 680px; pointer-events: none; z-index: 0;
-  --smoke: #6F757D; --light: rgb(255 255 255 / .92); --smoke-a: .2;
+  --smoke: #4F5A68; --light: rgb(255 255 255 / .92); --smoke-a: .3;
   opacity: 0; transition: opacity .8s ease; will-change: transform; contain: layout style; }
 /* Plain alpha, no blend modes: for gray over flat paper it lands within a shade of multiply/screen, and it spares
    the browser re-reading the page behind the smoke every frame. */
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tip-smoke { --smoke: #D9DCE0; --light: rgb(228 230 234 / .16); --smoke-a: .18; } }
-:root[data-theme="dark"] .tip-smoke { --smoke: #D9DCE0; --light: rgb(228 230 234 / .16); --smoke-a: .18; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tip-smoke { --smoke: #D9DCE0; --light: rgb(228 230 234 / .11); --smoke-a: .12; } }
+:root[data-theme="dark"] .tip-smoke { --smoke: #D9DCE0; --light: rgb(228 230 234 / .11); --smoke-a: .12; }
 .tip-smoke.on { opacity: 1; }
 .tip-smoke b { position: absolute; inset: 0; opacity: .8; background: radial-gradient(ellipse 34% 11.5% at 50% 50%, var(--light), transparent 72%); }
 .tip-smoke i { position: absolute; inset: 22% 10% 38%; opacity: 0; animation: tip-wisp-a 9s linear infinite; will-change: transform, opacity; }
