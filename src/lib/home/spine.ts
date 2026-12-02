@@ -1,9 +1,11 @@
 /**
  * Spine ink: one long brush stroke down the timeline, revealed in step with the scroll.
  * The same ink-tip position drives the dot highlight, so a dot lights up exactly when the ink reaches it.
- * The tip is also a light: lit smoke rises from it into the wet stroke above, and puffs as the tip passes a node.
+ * The tip is wet: when you stop scrolling a bead of ink slowly swells beneath it and, if you stay, falls in slow
+ * motion to the next moment in time, landing with a single ripple. Passing a node while scrolling ripples it too.
+ * Nothing loops: at rest after the drop has fallen, the timeline is just a still line.
  */
-import { buildBrush, buildWash, type BrushPt } from "../ink/builders";
+import { buildBrush, type BrushPt } from "../ink/builders";
 import { paint, type Seg } from "../ink/paint";
 import { rng, smooth } from "../ink/random";
 import { reduceMotion } from "../motion";
@@ -15,15 +17,12 @@ const tl = document.getElementById("timeline")!;
 const spineInk = document.createElement("canvas"), inkTip = document.createElement("span");
 spineInk.className = "spine-ink"; inkTip.className = "ink-tip";
 spineInk.setAttribute("aria-hidden", "true"); inkTip.setAttribute("aria-hidden", "true");
-// Three wisps of the ink wash, rising on staggered cycles through the tip's light.
-const tipSmoke = document.createElement("div");
-tipSmoke.className = "tip-smoke"; tipSmoke.setAttribute("aria-hidden", "true");
-tipSmoke.innerHTML = "<b></b><i><canvas></canvas></i><i><canvas></canvas></i><i><canvas></canvas></i>";
-const smokeCore = tipSmoke.firstElementChild as HTMLElement;
-tl.prepend(tipSmoke, spineInk, inkTip);
+const drop = document.createElement("span");
+drop.className = "ink-drop"; drop.setAttribute("aria-hidden", "true");
+tl.prepend(spineInk, inkTip, drop);
 const spineDrop = tl.querySelector(".spine-drop");
 
-let spineLen = 0, lastTip = 0, lastTipTime = 0, tipRest = 0, nodeYs: number[] = [], smokeKey = "";
+let spineLen = 0, lastTip = 0, lastTipTime = 0, tipRest = 0, nodeYs: number[] = [];
 const NODE_OFFSET = 15; // node centre, measured from the top of its entry
 const BOTTOM_GAP = 136; // the spine stops this far above the timeline's end
 export const nodeY = (el: HTMLElement) => el.getBoundingClientRect().top - tl.getBoundingClientRect().top + NODE_OFFSET;
@@ -54,7 +53,6 @@ export function layoutSpineInk() {
   const color = getComputedStyle(spineInk).getPropertyValue("--brush").trim() || "#1A2130";
   const key = [H, dpr, color, ...nodes.map(Math.round)].join(",");
   nodeYs = nodes;
-  paintTipSmoke();
   if (key === layoutKey) return updateSpineInk();
   layoutKey = key;
 
@@ -96,29 +94,51 @@ export function layoutSpineInk() {
   idle(next);
 }
 
-/** Paints the smoke wisps once per size and theme (each is a seeded ink wash, so they never change shape). */
-function paintTipSmoke() {
-  const cs = [...tipSmoke.querySelectorAll("canvas")], w = cs[0].clientWidth, h = cs[0].clientHeight;
-  const color = getComputedStyle(tipSmoke).getPropertyValue("--smoke").trim(), key = `${color}|${w}x${h}`;
-  if (!w || key === smokeKey) return;
-  smokeKey = key;
-  // dpr 1: it's soft smoke, and smaller textures are cheaper to move every frame. The soft oval edge is baked
-  // into the pixels here rather than applied as a CSS mask, which would be recomputed as the wisps animate.
-  cs.forEach((c, k) => {
-    c.width = w; c.height = h;
-    const ctx = c.getContext("2d")!;
-    ctx.clearRect(0, 0, w, h); ctx.fillStyle = color;
-    paint(ctx, buildWash(w, h, 901 + k * 77));
-    ctx.globalCompositeOperation = "destination-in";
-    ctx.save(); ctx.translate(w / 2, h / 2); ctx.scale(w / 2, h / 2);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-    [[0, 1], [.25, .85], [.5, .45], [.72, .16], [.88, .04], [1, 0]].forEach(([o, a]) => g.addColorStop(o, `rgb(0 0 0 / ${a})`));
-    ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2); ctx.restore();
-    ctx.globalCompositeOperation = "source-over";
-  });
+/* ---------- The ink drop ---------- */
+const at = (y: number, sx: number, sy: number) => `translate3d(0, ${y.toFixed(1)}px, 0) scale(${sx}, ${sy})`;
+let dropTimer = 0, swell: Animation | null = null, falling = false;
+
+/** Scrolling resets the drop: a bead still forming draws back into the tip, and a new one starts once you stop. */
+function scheduleDrop() {
+  clearTimeout(dropTimer);
+  if (swell) {
+    const from = getComputedStyle(drop).transform, s = swell; swell = null; s.cancel();
+    drop.animate([{ transform: from, opacity: 1 }, { transform: from + " scale(0)", opacity: 0 }], { duration: 160, easing: "ease-in" });
+  }
+  dropTimer = window.setTimeout(formDrop, 700);
 }
-const PUFF: Keyframe[] = [{ opacity: .8, transform: "none" }, { opacity: 1, transform: "scale(1.45)", offset: .25 }, { opacity: .8, transform: "none" }];
-function puff() { smokeCore.animate(PUFF, { duration: 1400, easing: "cubic-bezier(.2, .7, .3, 1)" }); }
+function formDrop() {
+  const tip = lastTip;
+  if (falling || document.hidden || !(tip > 4 && tip < spineLen - 30)) return;
+  swell = drop.animate([
+    { transform: at(tip, .2, .2), opacity: 0 },
+    { transform: at(tip, .7, .7), opacity: 1, offset: .3 },
+    { transform: at(tip, 1, 1), offset: .72 },
+    { transform: at(tip + 2, .88, 1.3) }, // the neck stretches just before it lets go
+  ], { duration: 2200, easing: "ease-in-out", fill: "forwards" });
+  swell.onfinish = () => { if (!swell) return; const s = swell; swell = null; fall(tip, s); };
+}
+function fall(from: number, prev: Animation) {
+  falling = true;
+  const next = nodeYs.find(ny => ny > from + 14), to = next ?? spineLen, d = to - from;
+  const f = drop.animate([
+    { transform: at(from + 2, .88, 1.3), opacity: 1 },
+    { transform: at(to - 7, .72, 1.6), opacity: 1 },
+  ], { duration: Math.min(2600, 1000 + d * 1.4), easing: "cubic-bezier(.5, .05, .75, .45)", fill: "forwards" }); // slow-motion gravity
+  prev.cancel();
+  f.onfinish = () => {
+    drop.animate([{ transform: at(to - 7, .72, 1.6), opacity: 1 }, { transform: at(to - 2, 2, .3), opacity: 0 }], { duration: 220, easing: "ease-out" });
+    f.cancel(); falling = false;
+    if (next !== undefined) ripple(to);
+  };
+}
+/** One thin ring spreading from a node, like a drop landing on still water. */
+function ripple(y: number) {
+  const r = document.createElement("span");
+  r.className = "node-ripple"; r.setAttribute("aria-hidden", "true"); r.style.top = y + "px";
+  tl.append(r);
+  r.animate([{ transform: "scale(.6)", opacity: .5 }, { transform: "scale(2.8)", opacity: 0 }], { duration: 1300, easing: "cubic-bezier(.2, .7, .3, 1)" }).onfinish = () => r.remove();
+}
 
 export function updateSpineInk() {
   const tip = tipPosition(), now = performance.now(), prev = lastTip;
@@ -130,9 +150,10 @@ export function updateSpineInk() {
   inkTip.style.setProperty("--stretch", String(stretch));
   clearTimeout(tipRest); tipRest = window.setTimeout(() => inkTip.style.setProperty("--stretch", "1"), 90);
   inkTip.style.opacity = tip > 4 && tip < spineLen - 4 ? "1" : "0";
-  tipSmoke.style.transform = `translate3d(0, ${tip}px, 0)`; // moves with the dot, in the same frame
-  tipSmoke.classList.toggle("on", tip > 4 && tip < spineLen - 4);
-  if (!reduceMotion && nodeYs.some(ny => (prev < ny && tip >= ny) || (prev > ny && tip <= ny))) puff();
+  if (!reduceMotion) {
+    if (tip !== prev || !dropTimer) scheduleDrop();
+    nodeYs.forEach(ny => { if ((prev < ny && tip >= ny) || (prev > ny && tip <= ny)) ripple(ny); });
+  }
   spineDrop?.classList.toggle("filled", tip >= spineLen - 1);
 }
 
