@@ -7,7 +7,7 @@ import { L, onLangChange } from "../i18n";
 import { reduceMotion } from "../motion";
 import { hideTip } from "../popover";
 import { data, entryEl, flat, visibleEntries, type EntryIndex } from "./data";
-import { nodeY, tipAt, tipPosition } from "./spine";
+import { nodeY, spineNodes, tipAt, tipPosition } from "./spine";
 
 const { now: NOW, min: MIN, max: MAX } = data;
 const pct = (y: number) => ((y - MIN) / (MAX - MIN)) * 100;
@@ -47,10 +47,12 @@ let playing = false;
 export let currentEntryId: string | null = null;
 export function syncToScroll() {
   if (playing) return;
-  const tip = tipPosition(), vis = visibleEntries();
+  const tip = tipPosition(), vis = visibleEntries(), nodes = spineNodes();
+  // Node positions from the spine's last layout; measured live only if a filter changed them since.
+  const ys = nodes.ids === vis.map(e => e.id).join() ? nodes.ys : null;
   let current = vis[0];
-  for (const e of vis) {
-    const el = entryEl(e.id), reached = nodeY(el) <= tip + 1;
+  for (const [i, e] of vis.entries()) {
+    const el = entryEl(e.id), reached = (ys ? ys[i] : nodeY(el)) <= tip + 1;
     el.classList.toggle("inked", reached);
     if (reached) current = e;
   }

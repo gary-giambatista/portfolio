@@ -9,7 +9,6 @@ import { buildBrush, type BrushPt } from "../ink/builders";
 import { paint, type Seg } from "../ink/paint";
 import { rng, smooth } from "../ink/random";
 import { reduceMotion } from "../motion";
-import { inkMask } from "../spine-mask";
 import { onThemeChange } from "../theme";
 import { entryEl, visibleEntries } from "./data";
 
@@ -19,10 +18,21 @@ spineInk.className = "spine-ink"; inkTip.className = "ink-tip";
 spineInk.setAttribute("aria-hidden", "true"); inkTip.setAttribute("aria-hidden", "true");
 const drop = document.createElement("span");
 drop.className = "ink-drop"; drop.setAttribute("aria-hidden", "true");
-tl.prepend(spineInk, inkTip, drop);
+/* The stroke is revealed down to the tip by two opposing translations: the clip box rides up so its bottom edge
+   (with a fixed 26px wet fade) sits at the tip, and the canvas inside rides down by the same amount, so it stays put.
+   Both are plain transforms the compositor moves, so the tall canvas is never repainted while you scroll. */
+const spineClip = document.createElement("div");
+spineClip.className = "spine-clip"; spineClip.append(spineInk);
+tl.prepend(spineClip, inkTip, drop);
 const spineDrop = tl.querySelector(".spine-drop");
 
-let spineLen = 0, lastTip = 0, lastTipTime = 0, tipRest = 0, nodeYs: number[] = [];
+let spineLen = 0, lastTip = 0, lastTipTime = 0, tipRest = 0, nodeYs: number[] = [], nodeIds = "";
+/* The timeline's page offset and the scroll range, measured only when layout changes, so the per-frame path
+   (tip position, dots, drop) never reads layout and never forces the browser to recompute it mid-frame. */
+let tlTop = NaN, docMax = 0;
+function measure() { tlTop = tl.getBoundingClientRect().top + scrollY; docMax = document.documentElement.scrollHeight - innerHeight; }
+/** Node positions from the last layout, with the ids they belong to (so callers can tell if they're stale). */
+export const spineNodes = () => ({ ids: nodeIds, ys: nodeYs });
 const NODE_OFFSET = 15; // node centre, measured from the top of its entry
 const BOTTOM_GAP = 136; // the spine stops this far above the timeline's end
 export const nodeY = (el: HTMLElement) => el.getBoundingClientRect().top - tl.getBoundingClientRect().top + NODE_OFFSET;
@@ -31,7 +41,8 @@ export const nodeY = (el: HTMLElement) => el.getBoundingClientRect().top - tl.ge
 export function tipAt(sY: number) {
   // Normally the tip rides 38% down the viewport; over the last stretch of scrolling it blends to the end of the
   // spine, so the final dots and the ink drop are reached exactly at the bottom of the page.
-  const vh = innerHeight, max = document.documentElement.scrollHeight - vh, tlTop = tl.getBoundingClientRect().top + scrollY;
+  if (isNaN(tlTop)) measure();
+  const vh = innerHeight, max = docMax;
   const k = Math.min(1, Math.max(0, (sY - (max - vh * .8)) / (vh * .8))), f = k * k * (3 - 2 * k);
   const base = Math.min(spineLen, Math.max(0, vh * .38 - (tlTop - sY)));
   return base + (spineLen - base) * f;
@@ -47,16 +58,17 @@ const BAND = 120; // px of spine per paint slice: the canvas rasterizes each sli
  * Every segment is the same ink color, so the order they're painted in doesn't change a single pixel.
  */
 export function layoutSpineInk() {
+  measure();
   spineLen = Math.max(0, tl.clientHeight - BOTTOM_GAP);
   const W = 40, H = Math.ceil(spineLen), dpr = H * 2 > 30000 ? 1 : Math.min(2, devicePixelRatio || 1);
-  const nodes = visibleEntries().map(e => nodeY(entryEl(e.id)));
+  const vis = visibleEntries(), nodes = vis.map(e => nodeY(entryEl(e.id)));
   const color = getComputedStyle(spineInk).getPropertyValue("--brush").trim() || "#1A2130";
   const key = [H, dpr, color, ...nodes.map(Math.round)].join(",");
-  nodeYs = nodes;
+  nodeYs = nodes; nodeIds = vis.map(e => e.id).join();
   if (key === layoutKey) return updateSpineInk();
   layoutKey = key;
 
-  spineInk.style.height = H + "px";
+  spineInk.style.height = spineClip.style.height = H + "px";
   spineInk.width = W * dpr; spineInk.height = Math.max(1, Math.round(H * dpr));
   const ctx = spineInk.getContext("2d")!;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -144,7 +156,8 @@ export function updateSpineInk() {
   const tip = tipPosition(), now = performance.now(), prev = lastTip;
   const v = Math.abs(tip - lastTip) / Math.max(16, now - lastTipTime) * 16; // px per frame
   lastTip = tip; lastTipTime = now;
-  inkMask(spineInk, tip);
+  const off = Math.max(0, spineLen - tip).toFixed(1);
+  spineClip.style.transform = `translate3d(0, -${off}px, 0)`; spineInk.style.transform = `translate3d(0, ${off}px, 0)`;
   const stretch = reduceMotion ? 1 : 1 + Math.min(1.6, v / 18); // the wet tip elongates when you scroll fast
   inkTip.style.transform = `translateY(${tip}px)`;
   inkTip.style.setProperty("--stretch", String(stretch));
@@ -160,9 +173,11 @@ export function updateSpineInk() {
 export function initSpine() {
   let q = 0;
   const queue = () => { cancelAnimationFrame(q); q = requestAnimationFrame(layoutSpineInk); };
-  addEventListener("scroll", updateSpineInk, { passive: true });
+  let f = 0;
+  addEventListener("scroll", () => { if (!f) f = requestAnimationFrame(() => { f = 0; updateSpineInk(); }); }, { passive: true });
   addEventListener("resize", queue);
-  if ("ResizeObserver" in window) new ResizeObserver(queue).observe(tl);
+  // The body too: anything above the timeline changing height moves it without resizing it.
+  if ("ResizeObserver" in window) { const ro = new ResizeObserver(queue); ro.observe(tl); ro.observe(document.body); }
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(queue);
   addEventListener("load", queue);
   // Synchronous on a theme change, so the ink-circle reveal captures the new ink.

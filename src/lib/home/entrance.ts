@@ -17,7 +17,7 @@ const FLIP = 1.8;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
-type Item = { el: HTMLElement; grid: HTMLElement; lines: HTMLElement[]; fog: HTMLElement; pose: string; linesPose: string; fogPose: string };
+type Item = { el: HTMLElement; grid: HTMLElement; lines: HTMLElement[]; fog: HTMLElement; top: number; h: number; pose: string; linesPose: string; fogPose: string };
 
 /**
  * The cloud veil: two soft washes painted once per theme and shared by every entry as CSS backgrounds
@@ -50,7 +50,7 @@ export function initEntrances() {
     const fog = document.createElement("div");
     fog.className = "entry-fog"; fog.setAttribute("aria-hidden", "true");
     fog.innerHTML = "<i></i><i></i>";
-    return { el, grid, lines, fog, pose: "", linesPose: "", fogPose: "" };
+    return { el, grid, lines, fog, top: 0, h: 0, pose: "", linesPose: "", fogPose: "" };
   });
 
   if (reduceMotion) return;
@@ -58,13 +58,19 @@ export function initEntrances() {
   const tl = document.querySelector<HTMLElement>(".timeline");
   if (tl && items[0]) { paintClouds(tl, items[0].fog); onThemeChange(() => paintClouds(tl, items[0].fog)); }
 
+  /* Entry positions on the page, measured only when layout changes (the flip is a transform on the content, so it
+     never moves the entry box). Each frame then just writes styles, with no layout reads. */
+  function measure() {
+    for (const it of items) { if (it.el.classList.contains("hidden")) continue; const r = it.el.getBoundingClientRect(); it.top = r.top + scrollY; it.h = r.height; }
+  }
+
   /* ---------- Entrance: a pure function of scroll position ---------- */
   function update() {
     const vh = innerHeight;
     for (const it of items) {
       if (it.el.classList.contains("hidden")) continue;
-      const r = it.el.getBoundingClientRect();
-      const p = r.top + scrollY < vh * .8 ? 1 : clamp((vh * .96 - r.top) / (vh * .42 * FLIP));
+      const r = { top: it.top - scrollY, bottom: it.top - scrollY + it.h };
+      const p = it.top < vh * .8 ? 1 : clamp((vh * .96 - r.top) / (vh * .42 * FLIP));
       let pose = "", origin = "50% 0", opacity = "", fog = 0, drop = 0;
       if (p < 1) {
         const e = easeOut(p);
@@ -110,8 +116,10 @@ export function initEntrances() {
   let ticking = false;
   const schedule = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; update(); }); } };
   addEventListener("scroll", schedule, { passive: true });
-  addEventListener("resize", schedule);
-  // Filters show and hide entries, which moves everything below them.
-  document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => setTimeout(schedule, 0)));
-  update();
+  const relayout = () => { measure(); schedule(); };
+  addEventListener("resize", relayout);
+  // Filters, widgets and fonts change heights: re-measure whenever the page's size changes.
+  if ("ResizeObserver" in window) new ResizeObserver(relayout).observe(document.body);
+  document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => setTimeout(relayout, 0)));
+  measure(); update();
 }
