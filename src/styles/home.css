@@ -298,25 +298,6 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .node-ripple { position: absolute; left: var(--spine-x); width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 1.5px solid var(--brush);
   border-radius: 50%; pointer-events: none; z-index: 0; opacity: 0; }
 
-/* Cloud veil over entries outside the reading area: it thins and sinks away as an entry flips flat, and settles
-   down onto it as it leaves the top (entrance.ts drives opacity + translateY). A paper veil keeps text quiet; the
-   two shared washes (--cloud-1/2, painted per theme) give it cloud texture and drift only sideways. */
-.entry-fog { position: absolute; inset: -34px -40px -30px -40px; z-index: 3; pointer-events: none; opacity: 0; visibility: hidden;
-  --cloud: #6F757D; --cloud-a: .26; --veil: 82%;
-  background: radial-gradient(ellipse 62% 64% at 50% 50%, color-mix(in srgb, var(--paper) var(--veil), transparent) 40%, transparent 100%);
-  -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 13%, #000 87%, transparent);
-  -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 13%, #000 87%, transparent);
-  mask-composite: intersect; overflow: hidden; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .entry-fog { --cloud: #D9DCE0; --cloud-a: .13; --veil: 86%; } }
-:root[data-theme="dark"] .entry-fog { --cloud: #D9DCE0; --cloud-a: .13; --veil: 86%; }
-.entry-fog.on { visibility: visible; }
-.entry-fog i { position: absolute; inset: -6% -18%; background: var(--cloud-1) center / 100% 100% no-repeat; opacity: var(--cloud-a); will-change: transform;
-  animation: fog-drift 26s ease-in-out infinite alternate; animation-play-state: paused; }
-.entry-fog i:nth-child(2) { background-image: var(--cloud-2); inset: 8% -22% -8%; transform: scaleX(-1); animation-name: fog-drift-b; animation-duration: 34s; animation-delay: -9s; }
-.entry-fog.on i { animation-play-state: running; }
-@keyframes fog-drift { from { transform: translateX(-7%); } to { transform: translateX(7%); } }
-@keyframes fog-drift-b { from { transform: scaleX(-1) translateX(-6%); } to { transform: scaleX(-1) translateX(8%); } }
-@media (max-width: 720px) { .entry-fog { inset: -26px -14px -22px -18px; } }
 .entry .node { transition: background .35s ease, box-shadow .35s ease, border-color .35s ease; }
 .entry.inked .node { background: var(--brush); border-color: var(--brush); }
 .entry.project.inked .node { background: var(--indigo); border-color: var(--indigo); }

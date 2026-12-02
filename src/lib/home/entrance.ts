@@ -17,27 +17,62 @@ const FLIP = 1.8;
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
+/**
+ * The pose of one entry, purely from where it sits on screen: `top`/`bottom` of the entry relative to the viewport
+ * (of height `vh`), and whether it was already on screen at load (`landed`, it starts flat). `p` is the flip's
+ * progress (0 hinged back, 1 flat); `fog` is the cloud's opacity and `drop` how far it has sunk (or, leaving the
+ * top, how far it still has to settle). Shared with the blog's live demo.
+ */
+export function entrancePose(top: number, bottom: number, vh: number, landed: boolean, dropPx = 70) {
+  const p = landed ? 1 : clamp((vh * .96 - top) / (vh * .42 * FLIP));
+  let pose = "", origin = "50% 0", opacity = "", fog = 0, drop = 0;
+  if (p < 1) {
+    const e = easeOut(p);
+    pose = `perspective(1400px) rotateX(${(-82 * (1 - e)).toFixed(2)}deg)`;
+    opacity = clamp(e * 1.4).toFixed(3);
+    // The cloud thins and sinks away as the entry swings flat; it is gone exactly when the flip lands.
+    fog = 1 - easeOut(clamp(p * 1.08)); drop = (1 - fog) * dropPx;
+  } else {
+    // Leaving the top: tip back and fade, like a page turning away.
+    const f = clamp(bottom / (vh * .32));
+    if (f < 1) {
+      pose = `perspective(1400px) rotateX(${((1 - f) * 12).toFixed(2)}deg) translateY(${(-(1 - f) * 14).toFixed(1)}px) scale(${(1 - (1 - f) * .03).toFixed(4)})`;
+      origin = "50% 100%"; opacity = (.2 + .8 * f).toFixed(3);
+      // Leaving the top, cloud settles down onto it from above (never rising).
+      fog = 1 - f; drop = -(1 - fog) * dropPx;
+    }
+  }
+  return { p, pose, origin, opacity, fog, drop };
+}
+/** Line `i` of an entry trails the flip a little; all of them are home exactly when the flip is. */
+export function lineReveal(p: number, i: number) {
+  const lag = Math.min(.4, i * .05), q = easeOut(clamp((p * 1.35 - .25 - lag) / (1.1 - lag)));
+  return { opacity: q.toFixed(3), transform: q < 1 ? `translateY(${((1 - q) * 9).toFixed(1)}px)` : "" };
+}
+
 type Item = { el: HTMLElement; grid: HTMLElement; lines: HTMLElement[]; fog: HTMLElement; top: number; h: number; pose: string; linesPose: string; fogPose: string };
 
 /**
  * The cloud veil: two soft washes painted once per theme and shared by every entry as CSS backgrounds
  * (--cloud-1/--cloud-2 on the timeline), so a page of entries costs two small images, not a canvas each.
  */
-let cloudKey = "", cloudUrls: string[] = [];
-function paintClouds(tl: HTMLElement, probe: HTMLElement) {
+const cloudKeys = new WeakMap<HTMLElement, string>(), cloudUrls = new WeakMap<HTMLElement, string[]>();
+/** Paints the cloud images in `probe`'s --cloud color and sets them as --cloud-1/2 on `tl` (also used by the blog demo). */
+export function paintClouds(tl: HTMLElement, probe: HTMLElement) {
   const color = getComputedStyle(probe).getPropertyValue("--cloud").trim();
-  if (!color || color === cloudKey) return;
-  cloudKey = color;
+  if (!color || color === cloudKeys.get(tl)) return;
+  cloudKeys.set(tl, color);
+  const urls = cloudUrls.get(tl) ?? []; cloudUrls.set(tl, urls);
   const W = 560, H = 400;
   [0, 1].forEach(k => {
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const ctx = c.getContext("2d")!; ctx.fillStyle = color;
     paint(ctx, buildWash(W, H, 1301 + k * 211));
     c.toBlob(b => {
-      if (!b || cloudKey !== color) return;
-      if (cloudUrls[k]) URL.revokeObjectURL(cloudUrls[k]);
-      cloudUrls[k] = URL.createObjectURL(b);
-      tl.style.setProperty(`--cloud-${k + 1}`, `url(${cloudUrls[k]})`);
+      if (!b || cloudKeys.get(tl) !== color) return;
+      if (urls[k]) URL.revokeObjectURL(urls[k]);
+      urls[k] = URL.createObjectURL(b);
+      tl.style.setProperty(`--cloud-${k + 1}`, `url(${urls[k]})`);
     });
   });
 }
@@ -69,25 +104,7 @@ export function initEntrances() {
     const vh = innerHeight;
     for (const it of items) {
       if (it.el.classList.contains("hidden")) continue;
-      const r = { top: it.top - scrollY, bottom: it.top - scrollY + it.h };
-      const p = it.top < vh * .8 ? 1 : clamp((vh * .96 - r.top) / (vh * .42 * FLIP));
-      let pose = "", origin = "50% 0", opacity = "", fog = 0, drop = 0;
-      if (p < 1) {
-        const e = easeOut(p);
-        pose = `perspective(1400px) rotateX(${(-82 * (1 - e)).toFixed(2)}deg)`;
-        opacity = clamp(e * 1.4).toFixed(3);
-        // The cloud thins and sinks away as the entry swings flat; it is gone exactly when the flip lands.
-        fog = 1 - easeOut(clamp(p * 1.08)); drop = (1 - fog) * 70;
-      } else {
-        // Leaving the top: tip back and fade, like a page turning away.
-        const f = clamp(r.bottom / (vh * .32));
-        if (f < 1) {
-          pose = `perspective(1400px) rotateX(${((1 - f) * 12).toFixed(2)}deg) translateY(${(-(1 - f) * 14).toFixed(1)}px) scale(${(1 - (1 - f) * .03).toFixed(4)})`;
-          origin = "50% 100%"; opacity = (.2 + .8 * f).toFixed(3);
-          // Leaving the top, cloud settles down onto it from above (never rising).
-          fog = 1 - f; drop = -(1 - fog) * 70;
-        }
-      }
+      const top = it.top - scrollY, { p, pose, origin, opacity, fog, drop } = entrancePose(top, top + it.h, vh, it.top < vh * .8);
       const key = pose + opacity;
       if (key !== it.pose) {
         it.pose = key;
@@ -100,15 +117,13 @@ export function initEntrances() {
         it.fog.style.transform = fk ? `translateY(${drop.toFixed(1)}px)` : "";
         it.fog.classList.toggle("on", !!fk);
       }
-      // Lines trail the flip a little; all of them are home exactly when the flip is.
       // (Below the screen p is 0 and above it 1, so off-screen entries are only written once.)
       const lk = p >= 1 ? "" : p.toFixed(3);
       if (lk !== it.linesPose) {
         it.linesPose = lk;
         it.lines.forEach((x, i) => {
           if (p >= 1) { x.style.opacity = ""; x.style.transform = ""; return; }
-          const lag = Math.min(.4, i * .05), q = easeOut(clamp((p * 1.35 - .25 - lag) / (1.1 - lag)));
-          x.style.opacity = q.toFixed(3); x.style.transform = q < 1 ? `translateY(${((1 - q) * 9).toFixed(1)}px)` : "";
+          const l = lineReveal(p, i); x.style.opacity = l.opacity; x.style.transform = l.transform;
         });
       }
     }

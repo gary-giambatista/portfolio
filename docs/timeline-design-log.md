@@ -17,8 +17,8 @@ why the smoke behind the active entry was moved off it.
 
 | Effect | What it does | Where it lives |
 |---|---|---|
-| **File-flip entrances** | Each entry's content is hinged at its top and swings flat (rotateX from -82°) as it scrolls up the screen. Its lines trail a beat behind (stagger). Leaving the top, it tips back and fades. Scroll-scrubbed: the pose is a pure function of scroll position, so J/K, the ruler and ⌘K land in the right pose. Entries already on screen at load start flat. The flip completes over 42% × 1.8 of the viewport (the prototype's "1800ms" setting). Entries stay borderless. | `src/lib/home/entrance.ts` (`update`), called from `src/pages/index.astro` |
-| **Cloud veil (fog)** | Cloud covers entries outside the reading area and lifts as they arrive. Arriving from below, it thins and sinks downward as the entry flips flat, and is gone exactly when the flip lands. Leaving the top, it settles down onto the entry from above. It only ever moves downward, and drifts sideways while it covers an entry. | `entrance.ts` (`paintClouds`, fog part of `update`); `.entry-fog` in `src/styles/home.css` |
+| **File-flip entrances** | Each entry's content is hinged at its top and swings flat (rotateX from -82°) as it scrolls up the screen. Its lines trail a beat behind (stagger). Leaving the top, it tips back and fades. Scroll-scrubbed: the pose is a pure function of scroll position, so J/K, the ruler and ⌘K land in the right pose. Entries already on screen at load start flat. The flip completes over 42% × 1.8 of the viewport (the prototype's "1800ms" setting). Entries stay borderless. | `src/lib/home/entrance.ts`: the pose math is the pure, exported `entrancePose` and `lineReveal`; `initEntrances` applies them. Called from `src/pages/index.astro`. |
+| **Cloud veil (fog)** | Cloud covers entries outside the reading area and lifts as they arrive. Arriving from below, it thins and sinks downward as the entry flips flat, and is gone exactly when the flip lands. Leaving the top, it settles down onto the entry from above. It only ever moves downward, and drifts sideways while it covers an entry. | `entrance.ts` (`entrancePose`, `paintClouds`); `src/styles/fog.css` (shared with the blog demo) |
 | **Ink drop** | When you stop scrolling (0.7s), a bead of ink swells under the ink tip (2.2s). Its neck stretches, and it falls in slow motion (up to 2.6s) to the next date dot, splashes and sends out one ripple ring. After the last dot it falls into the pool at the end of the spine. Scrolling while it forms draws it back into the tip. Passing a dot while scrolling also ripples that dot. Nothing loops. | `src/lib/home/spine.ts` (`scheduleDrop`, `formDrop`, `fall`, `ripple`); `.ink-drop`, `.node-ripple` in `home.css` |
 
 All three are off when the reader asks for reduced motion.
@@ -67,6 +67,12 @@ page built with `node_modules/.bin/esbuild main.ts --bundle --format=iife --targ
 During the performance pass, the fog's CSS mask was replaced by soft edges painted into its images and a painted
 veil image. It measured no faster in Chrome, and the original look was preferred, so the original fog was
 restored. Keep the mask.
+
+## On the blog
+
+"How this site is built" has a section on all this ("Entries that turn like pages") with a live demo,
+`src/components/blog/FogDemo.astro`: mini entries in a scroll box running the real `entrancePose` and
+`paintClouds`, with Flip and Cloud toggles. If the flip or fog math changes, the demo follows automatically.
 
 ## Performance
 
