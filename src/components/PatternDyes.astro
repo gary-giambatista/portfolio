@@ -4,7 +4,7 @@
  * entry kind (MON in lib/patterns.ts). Emitted as CSS variables plus one rule per pattern for the badge cap, the
  * active header's wash and the ruler's readout (both drawn at twice the tile size), so the page ships no pattern code.
  */
-import { DYES, MON, tileSize, url } from "~/lib/patterns";
+import { DYES, MON, tileSize, url, yagasuri } from "~/lib/patterns";
 
 const { light, dark } = DYES;
 
@@ -18,7 +18,7 @@ for (const [name, draw] of Object.entries(MON)) {
 [data-mon="${name}"] .entry-head::before, .readout-dye[data-mon="${name}"] { background-image: var(--mon-${name}); background-size: ${w * 2}px ${h * 2}px; }
 `;
 }
-const css = `:root { ${lightVars}${darkVars}}
+const css = `:root { ${lightVars}${darkVars}--yagasuri: ${url(yagasuri())}; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${useDark}} }
 :root[data-theme="dark"] { ${useDark}}
 ${rules}`;

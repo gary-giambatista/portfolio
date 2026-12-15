@@ -193,11 +193,17 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .entry { --head-wash: .3; } }
 :root[data-theme="dark"] .entry { --head-wash: .3; }
 .entry h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.12; margin: 12px 0 2px; text-wrap: balance; }
-/* "Active": a project being worked on now. Still on purpose (see docs/timeline-design-log.md: nothing loops). */
-.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 2px; }
-.entry .title-row h2 { margin: 0; }
-.active-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 8px; border-radius: 99px; font: 500 11.5px/1.2 var(--font-mono); letter-spacing: .03em; color: var(--active); background: color-mix(in srgb, var(--active) 12%, var(--surface)); }
+/* "Active": a project being worked on now. The pill's end is dyed with yagasuri (arrow feathers, always flying
+   forward), pressed in once when the spine ink arrives, like the kind badge's cap. Nothing loops. */
+.title-row { --title: clamp(26px, 3.2vw, 34px); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 2px; }
+.entry .title-row h2 { margin: 0; font-size: var(--title); }
+/* the serif sits low in its line box, so the pill drops to sit midway between the capitals' and lowercase letters' centers */
+.active-badge { position: relative; top: calc(var(--title) * .1); display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 30px 0 9px; border: 1px solid color-mix(in srgb, var(--active) 28%, transparent); border-radius: 99px; overflow: hidden; font: 500 11.5px/1 var(--font-mono); letter-spacing: .03em; color: var(--active); background: color-mix(in srgb, var(--active) 12%, var(--surface)); }
 .active-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.active-badge::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 34px; background: currentColor; opacity: 0; transform: translateX(-8px); transition: opacity .6s .25s, transform .7s cubic-bezier(.2, .7, .3, 1) .25s;
+  -webkit-mask: linear-gradient(to right, transparent 10%, #000), var(--yagasuri) right center; -webkit-mask-composite: source-in; mask: linear-gradient(to right, transparent 10%, #000), var(--yagasuri) right center; mask-composite: intersect; }
+.entry.inked .active-badge::after { opacity: .5; transform: none; }
+@media (prefers-reduced-motion: reduce) { .active-badge::after { transition: none; } }
 .entry .sub { font-size: 16px; color: var(--muted); margin: 0 0 14px; }
 .entry .sub b { color: var(--ink); font-weight: 500; }
 .entry ul.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 62ch; }
