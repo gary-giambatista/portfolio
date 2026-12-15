@@ -30,6 +30,8 @@ export type Entry = {
   kind: string; dates: string; sub: string;
   /** Shows the "Active" badge: a project being worked on now, whatever its original dates. */
   ongoing?: boolean;
+  /** When work picked up again after `end`; adds the Japanese date. `dates` carries the English. */
+  revived?: number;
   compact?: boolean; text?: string;
   points?: string[]; skills?: string[];
   /** linkGroups splits links into labelled rows: [label, how many links] in order. */
@@ -95,8 +97,8 @@ export const eras: Era[] = [
             "8,400以上のShopifyストアが利用する主力製品を担う、ウィジェット&カートチームのコアメンバーとして、サポートスタッフの指導、複雑なバグの切り分け、採用面接を担当しました。",
             "テンプレートによるカスタマイズと段階的なセットアップガイドで、ウィジェットのオンボーディングを刷新しました。"],
           stats: ["Shopifyストア", "2025年の流通総額", "Rebuy経由の売上"], tips: [null, ["流通総額(GMV)", "2025年にRebuyを利用するストアで発生した売上の合計"], ["Rebuy経由の売上", "2025年にRebuyのウィジェットとカートが生んだ売上"]] } },
-      { id: "youfilter", type: "project", title: "YouFilter.ai", start: D(2024, 12), end: D(2025, 4), ongoing: true,
-        kind: "Personal project", dates: "Dec 2024 – Apr 2025", sub: "<b>Chrome extension</b> + landing page",
+      { id: "youfilter", type: "project", title: "YouFilter.ai", start: D(2024, 12), end: D(2025, 4), ongoing: true, revived: D(2026, 11),
+        kind: "Personal project", dates: "Dec 2024 – Apr 2025 · Revived Nov 2026", sub: "<b>Chrome extension</b> + landing page",
         points: [
           "A Chrome extension that hides negative videos and Shorts from your YouTube recommendations, based on tags you choose.",
           "Wrote the extension front end: Manifest V3 content scripts, a fast mutation observer, settings synced across tabs, and a front-end cache.",
@@ -213,7 +215,7 @@ export const eras: Era[] = [
 export const flatEntries = eras.flatMap(era => era.entries.map(e => ({ ...e, era })));
 
 const jaDate = (x: number) => { const y = Math.floor(x + 1e-6), m = Math.round((x - y) * 12) + 1; return `${y}年${m}月`; };
-export const jaDates = (e: Entry) => e.id === "msu" ? "2016年" : `${jaDate(e.start)} – ${e.end === null ? "現在" : jaDate(e.end)}`;
+export const jaDates = (e: Entry) => e.id === "msu" ? "2016年" : `${jaDate(e.start)} – ${e.end === null ? "現在" : jaDate(e.end)}${e.revived ? ` · ${jaDate(e.revived)}に再開` : ""}`;
 /** The ruler readout's short date: "Sep 2026" / "2026年9月", or "Now" for the present entry. */
 export const startLabel = (e: Entry) => ({ en: e.dates.split(" – ")[0], ja: e.id === "msu" ? "2016年" : jaDate(e.start) });
 
