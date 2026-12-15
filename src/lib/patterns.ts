@@ -131,7 +131,7 @@ export function sakura(d: Dye, s = 16) {
 
 /**
  * Yagasuri: arrow fletching, a good-luck pattern because a loosed arrow flies on and doesn't turn back. Drawn
- * pointing right, for the "Active" badge. Shape only: it's used as a CSS mask, so it takes the badge's color.
+ * pointing right, for the "Active" badge. Shape only: it's used as a CSS mask, so CSS picks the color.
  */
 export function yagasuri(c = 5.5) {
   const arrow = (x: number, y: number) => poly([[x, y], [x + c, y], [x + c * 1.5, y + c / 2], [x + c, y + c], [x, y + c], [x + c / 2, y + c / 2]]);
