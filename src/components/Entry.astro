@@ -50,7 +50,8 @@ const logo = LOGOS[e.id];
       {e.compact && <canvas class="sg" aria-hidden="true"></canvas>}
       <header class="entry-head">
         <div class="eyebrow"><span class="kind"><span class:list={["mon", { logo }]} aria-hidden="true">{logo && <Image src={logo} alt="" width={16} height={16} densities={[1, 2]} loading="lazy" decoding="async" />}</span><T en={e.kind} ja={J.kind} /></span><span><T en={e.dates} ja={jaDates(e)} /></span></div>
-        <h2><T en={e.title} ja={J.title} /></h2><p class="sub"><T en={e.sub} ja={J.sub} html /></p>
+        <div class="title-row"><h2><T en={e.title} ja={J.title} /></h2>{e.ongoing && <span class="active-badge"><T en="Active" ja="開発中" /></span>}</div>
+        <p class="sub"><T en={e.sub} ja={J.sub} html /></p>
       </header>
       {e.compact ? <p><T en={e.text!} ja={J.text} /></p> : (
         <Fragment>

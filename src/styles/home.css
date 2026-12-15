@@ -193,6 +193,11 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .entry { --head-wash: .3; } }
 :root[data-theme="dark"] .entry { --head-wash: .3; }
 .entry h2 { font-family: var(--font-display); font-weight: 700; font-size: clamp(26px, 3.2vw, 34px); line-height: 1.12; margin: 12px 0 2px; text-wrap: balance; }
+/* "Active": a project being worked on now. Still on purpose (see docs/timeline-design-log.md: nothing loops). */
+.title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 2px; }
+.entry .title-row h2 { margin: 0; }
+.active-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 8px; border-radius: 99px; font: 500 11.5px/1.2 var(--font-mono); letter-spacing: .03em; color: var(--active); background: color-mix(in srgb, var(--active) 12%, var(--surface)); }
+.active-badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .entry .sub { font-size: 16px; color: var(--muted); margin: 0 0 14px; }
 .entry .sub b { color: var(--ink); font-weight: 500; }
 .entry ul.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 62ch; }
