@@ -189,7 +189,7 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .entry-head::before { content: ""; position: absolute; inset: -42px -52px -30px -60px; z-index: -1; pointer-events: none;
   background-position: 0 0; opacity: 0; transition: opacity .9s ease;
   -webkit-mask-image: radial-gradient(closest-side, #000 8%, rgb(0 0 0 / .82) 24%, rgb(0 0 0 / .56) 42%, rgb(0 0 0 / .3) 60%, rgb(0 0 0 / .12) 76%, rgb(0 0 0 / .03) 90%, transparent); mask-image: radial-gradient(closest-side, #000 8%, rgb(0 0 0 / .82) 24%, rgb(0 0 0 / .56) 42%, rgb(0 0 0 / .3) 60%, rgb(0 0 0 / .12) 76%, rgb(0 0 0 / .03) 90%, transparent); }
-.entry.active .entry-head::before { opacity: var(--head-wash, .24); }
+.entry.active .entry-head::before { opacity: var(--head-wash, .2); }
 @media (prefers-reduced-motion: reduce) { .entry-head::before { transition: none; } }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .entry { --head-wash: .3; } }
 :root[data-theme="dark"] .entry { --head-wash: .3; }
