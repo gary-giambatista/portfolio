@@ -165,8 +165,8 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .entry-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 20px 40px; align-items: start; }
 .eyebrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 500 12px/1 var(--font-mono); color: var(--muted); letter-spacing: .03em; }
 .kind { --cap: 26px; --cap-gap: 7px; display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; overflow: hidden; }
-/* plain with an indigo outline, like the project skill chips, so it stands clear of the header's indigo pattern wash */
-.project .kind { color: var(--indigo); border-color: color-mix(in srgb, var(--indigo) 30%, var(--rule)); }
+/* same badge as every other kind; only the text takes the projects' indigo */
+.project .kind { color: var(--indigo); }
 /* The badge's dyed end-cap: kikkō hanabishi for work, bishamon kikkō for projects, seigaiha for learning
    (tiles from PatternDyes.astro). Until the spine ink reaches the entry the badge is plain; then the cap grows
    out of its left edge and the pattern presses in like a stamp. */
