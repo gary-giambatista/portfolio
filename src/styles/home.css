@@ -199,16 +199,18 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .title-row { --title: clamp(26px, 3.2vw, 34px); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 2px; }
 .entry .title-row h2 { margin: 0; font-size: var(--title); }
 /* the serif sits low in its line box, so the pill drops to sit midway between the capitals' and lowercase letters' centers */
-.active-badge { --pill: color-mix(in srgb, var(--active) 12%, var(--surface)); position: relative; top: calc(var(--title) * .1); display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--active) 28%, transparent); border-radius: 99px; overflow: hidden; font: 500 11.5px/1 var(--font-mono); letter-spacing: .03em; color: var(--active); background: var(--pill); }
+.active-badge { --pill: color-mix(in srgb, var(--active) 12%, var(--surface)); position: relative; top: calc(var(--title) * .1); isolation: isolate; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--active) 28%, transparent); border-radius: 99px; overflow: hidden; font: 500 11.5px/1 var(--font-mono); letter-spacing: .03em; color: var(--active); background: var(--pill); transition: padding .6s cubic-bezier(.3, .7, .3, 1);
+  text-shadow: 1px 0 1px var(--pill), -1px 0 1px var(--pill), 0 1px 1px var(--pill), 0 -1px 1px var(--pill), 0 0 3px var(--pill), 0 0 5px var(--pill), 0 0 5px var(--pill); } /* the halo keeps the word clear of the feathers behind it */
+.entry.active .active-badge { padding-right: 18px; }
 .active-badge::before { content: ""; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
-.feathers { position: relative; align-self: stretch; width: 0; margin-right: -9px; margin-left: 9px; overflow: hidden; opacity: 0; transition: width .6s cubic-bezier(.3, .7, .3, 1), margin .6s cubic-bezier(.3, .7, .3, 1), opacity .5s; }
-.entry.active .feathers { width: 36px; margin-left: 3px; opacity: 1; }
+.feathers { position: absolute; inset: 0 0 0 auto; z-index: -1; width: 46px; overflow: hidden; opacity: 0; transition: opacity .5s; }
+.entry.active .feathers { opacity: 1; }
 /* one tile (11px) wider than its window, so sliding by a tile loops without a seam */
 .feathers::before { content: ""; position: absolute; inset: 0 0 0 -11px; background: currentColor; opacity: .5; -webkit-mask: var(--yagasuri) 0 50%; mask: var(--yagasuri) 0 50%; animation: feathers 2.4s linear infinite paused; }
 .entry.active .active-badge.seen .feathers::before { animation-play-state: running; }
 .feathers::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, var(--pill) 8%, transparent); }
 @keyframes feathers { to { transform: translateX(11px); } }
-@media (prefers-reduced-motion: reduce) { .feathers { transition: none; } .feathers::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .active-badge, .feathers { transition: none; } .feathers::before { animation: none; } }
 .entry .sub { font-size: 16px; color: var(--muted); margin: 0 0 14px; }
 .entry .sub b { color: var(--ink); font-weight: 500; }
 .entry ul.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 62ch; }
