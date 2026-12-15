@@ -9,6 +9,11 @@ export const DYES: Record<"light" | "dark", Dye> = {
   light: { ground: "#2A4A8C", mid: "#6F86BF", line: "#F3F5F4" },
   dark: { ground: "#1B2740", mid: "#3A4D74", line: "#94AEEA" },
 };
+/**
+ * The light dye for the faint washes (entry headers, the ruler's readout). At a quarter strength over paper the
+ * full indigo fades to gray, so this one is a truer blue that still reads as indigo once it's thinned.
+ */
+export const LIGHT_WASH: Dye = { ground: "#2450B0", mid: "#6C8FDC", line: "#F3F5F4" };
 
 const f = (n: number) => +n.toFixed(1);
 const SQ3 = Math.sqrt(3);
