@@ -163,7 +163,7 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .entry.hidden { display: none; }
 
 .entry-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 20px 40px; align-items: start; }
-.eyebrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 500 12px/1 var(--font-mono); color: var(--muted); letter-spacing: .03em; }
+.eyebrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 500 12px/1 var(--font-mono); color: var(--muted-on-mon); letter-spacing: .03em; }
 .kind { --cap: 26px; --cap-gap: 7px; display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; overflow: hidden; }
 /* same badge as every other kind; only the text takes the projects' indigo */
 .project .kind { color: var(--indigo); }
@@ -212,7 +212,7 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .feathers::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, var(--pill) 8%, transparent); }
 @keyframes feathers { to { transform: translateX(11px); } }
 @media (prefers-reduced-motion: reduce) { .active-badge, .feathers { transition: none; } .feathers::before { animation: none; } }
-.entry .sub { font-size: 16px; color: var(--muted); margin: 0 0 14px; }
+.entry .sub { font-size: 16px; color: var(--muted-on-mon); margin: 0 0 14px; }
 .entry .sub b { color: var(--ink); font-weight: 500; }
 .entry ul.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 62ch; }
 .entry ul.points li { padding-left: 18px; position: relative; text-wrap: pretty; }
