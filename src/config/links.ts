@@ -20,7 +20,8 @@ export const SOCIAL = {
 
 export const PROJECTS = {
   youfilterSite: "https://youfilter.vercel.app/",
-  youfilterSource: "https://github.com/gary-giambatista/youtube-filter",
+  /** The Chrome Web Store listing. Unlisted, so it is only reachable from this link. */
+  youfilterStore: "https://chromewebstore.google.com/detail/youfilterai-youtube-video/mamggaghekomeoimnhbmmhjefilgekjo",
   spacedCardsSite: "https://spaced-cards-azure.vercel.app/",
   spacedCardsSource: "https://github.com/gary-giambatista/spaced-cards",
   katacardSite: "https://katacard.vercel.app/",

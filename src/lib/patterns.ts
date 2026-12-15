@@ -130,6 +130,16 @@ export function sakura(d: Dye, s = 16) {
 }
 
 /**
+ * Yagasuri: arrow fletching, a good-luck pattern because a loosed arrow flies on and doesn't turn back. Drawn
+ * pointing right, for the "Active" badge. Shape only: it's used as a CSS mask, so it takes the badge's color.
+ */
+export function yagasuri(c = 5.5) {
+  const arrow = (x: number, y: number) => poly([[x, y], [x + c, y], [x + c * 1.5, y + c / 2], [x + c, y + c], [x, y + c], [x + c / 2, y + c / 2]]);
+  const w = 2 * c;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${w}"><path d="${arrow(0, 0)}${arrow(c, c)}${arrow(-c, c)}"/></svg>`;
+}
+
+/**
  * Which pattern each entry kind wears, for what it means: the tortoiseshell for a long, steady career; the
  * guardian Bishamon's hexagons for things built on my own; waves for learning; hemp leaves, which grow fast and
  * strong and were sewn into children's clothes, for teaching children; ichimatsu, which a kabuki actor made the

@@ -28,6 +28,10 @@ export type EntryJa = {
 export type Entry = {
   id: string; type: EntryType; title: string; start: number; end: number | null;
   kind: string; dates: string; sub: string;
+  /** Shows the "Active" badge: a project being worked on now, whatever its original dates. */
+  ongoing?: boolean;
+  /** When work picked up again after `end`; adds the Japanese date. `dates` carries the English. */
+  revived?: number;
   compact?: boolean; text?: string;
   points?: string[]; skills?: string[];
   /** linkGroups splits links into labelled rows: [label, how many links] in order. */
@@ -58,7 +62,7 @@ export const eras: Era[] = [
     ja: { name: "ニュージャージー州ホーボーケン", years: "2022 – 現在" },
     flight: { from: "Japan", to: "New Jersey", year: "2022" },
     entries: [
-      { id: "kanji-kaku", type: "project", title: "Kanji Kaku", start: D(2026, 9), end: null,
+      { id: "kanji-kaku", type: "project", title: "Kanji Kaku", start: D(2026, 9), end: null, ongoing: true,
         kind: "Personal project", dates: "Sep 2026 – Present", sub: "<b>iOS & Android app</b> · public beta",
         points: [
           "An iOS and Android app for learning to read and write all 2,136 jōyō kanji with mnemonic stories, finger-drawn stroke checking, and spaced-repetition reviews.",
@@ -93,21 +97,23 @@ export const eras: Era[] = [
             "8,400以上のShopifyストアが利用する主力製品を担う、ウィジェット&カートチームのコアメンバーとして、サポートスタッフの指導、複雑なバグの切り分け、採用面接を担当しました。",
             "テンプレートによるカスタマイズと段階的なセットアップガイドで、ウィジェットのオンボーディングを刷新しました。"],
           stats: ["Shopifyストア", "2025年の流通総額", "Rebuy経由の売上"], tips: [null, ["流通総額(GMV)", "2025年にRebuyを利用するストアで発生した売上の合計"], ["Rebuy経由の売上", "2025年にRebuyのウィジェットとカートが生んだ売上"]] } },
-      { id: "youfilter", type: "project", title: "YouFilter.ai", start: D(2024, 12), end: D(2025, 4),
-        kind: "Personal project", dates: "Dec 2024 – Apr 2025", sub: "<b>Chrome extension</b> + landing page",
+      { id: "youfilter", type: "project", title: "YouFilter.ai", start: D(2024, 12), end: D(2025, 4), ongoing: true, revived: D(2026, 11),
+        kind: "Personal project", dates: "Dec 2024 – Apr 2025 · Revived Nov 2026", sub: "<b>Chrome extension</b> + landing page",
         points: [
           "A Chrome extension that hides negative videos and Shorts from your YouTube recommendations, based on tags you choose.",
           "Wrote the extension front end: Manifest V3 content scripts, a fast mutation observer, settings synced across tabs, and a front-end cache.",
           "Classifies video titles with the OpenAI API behind a Rust service with Redis caching. The landing page uses Next.js and Supabase auth.",
+          "Revived it in 2026 with a focus on accurate negativity filtering. Rewrote it in TypeScript and moved scoring to TypeSafe's Jev model on Cloudflare Workers.",
         ],
-        skills: ["JavaScript", "Chrome MV3", "Vite", "OpenAI API", "Rust", "Redis", "Docker", "Next.js", "Supabase"],
-        extra: { links: [["youfilter.vercel.app ↗", PROJECTS.youfilterSite], ["Extension source ↗", PROJECTS.youfilterSource]] },
-        shot: { img: "youfilter", alt: "YouTube home page with negative videos blurred out and the YouFilter settings popup open" },
+        skills: ["TypeScript", "Chrome MV3", "Cloudflare Workers", "Jev", "Vite", "Next.js", "Rust", "Redis", "OpenAI API"],
+        extra: { links: [["Add to Chrome ↗", PROJECTS.youfilterStore], ["youfilter.vercel.app ↗", PROJECTS.youfilterSite]] },
+        shot: { img: "youfilter", alt: "YouTube home page with two videos blurred by YouFilter, each with a Show this video button" },
         ja: { kind: "個人開発", sub: "<b>Chrome拡張機能</b> + ランディングページ",
           points: ["選んだタグに基づいて、YouTubeのおすすめからネガティブな動画やショート動画を非表示にするChrome拡張機能です。",
             "拡張機能のフロントエンドを担当。Manifest V3のコンテンツスクリプト、高速なMutationObserver、タブ間での設定同期、フロントエンドのキャッシュを実装しました。",
-            "動画タイトルはOpenAI APIで分類し、RustのサービスとRedisのキャッシュで処理しています。ランディングページはNext.jsとSupabase認証で構築しました。"],
-          links: ["youfilter.vercel.app ↗", "拡張機能のソースコード ↗"] } },
+            "動画タイトルはOpenAI APIで分類し、RustのサービスとRedisのキャッシュで処理しています。ランディングページはNext.jsとSupabase認証で構築しました。",
+            "2026年に開発を再開し、ネガティブな動画を正確に見分けることに重点を置きました。TypeScriptで書き直し、タイトルの判定をCloudflare Workers経由でTypeSafeのJevモデルが行う仕組みに移行しました。"],
+          links: ["Chromeに追加 ↗", "youfilter.vercel.app ↗"] } },
       { id: "assoc", type: "work", title: "Rebuy Engine", start: D(2024, 12), end: D(2026, 2),
         kind: "Associate Software Engineer", dates: "Dec 2024 – Feb 2026", sub: "<b>Associate Software Engineer</b> · Remote",
         points: [
@@ -209,7 +215,7 @@ export const eras: Era[] = [
 export const flatEntries = eras.flatMap(era => era.entries.map(e => ({ ...e, era })));
 
 const jaDate = (x: number) => { const y = Math.floor(x + 1e-6), m = Math.round((x - y) * 12) + 1; return `${y}年${m}月`; };
-export const jaDates = (e: Entry) => e.id === "msu" ? "2016年" : `${jaDate(e.start)} – ${e.end === null ? "現在" : jaDate(e.end)}`;
+export const jaDates = (e: Entry) => e.id === "msu" ? "2016年" : `${jaDate(e.start)} – ${e.end === null ? "現在" : jaDate(e.end)}${e.revived ? ` · ${jaDate(e.revived)}に再開` : ""}`;
 /** The ruler readout's short date: "Sep 2026" / "2026年9月", or "Now" for the present entry. */
 export const startLabel = (e: Entry) => ({ en: e.dates.split(" – ")[0], ja: e.id === "msu" ? "2016年" : jaDate(e.start) });
 
@@ -218,6 +224,6 @@ export const SKILL_ICONS: Record<string, string> = {
   "TypeScript": "typescript", "JavaScript": "javascript", "React": "react", "React Native": "react", "Expo": "expo", "Convex": "convex",
   "Clerk": "clerk", "Next.js": "nextdotjs", "Next.js 13": "nextdotjs", "Next.js 14": "nextdotjs", "Vue 3": "vuedotjs", "PHP": "php",
   "CodeIgniter 4": "codeigniter", "MySQL": "mysql", "Chrome MV3": "googlechrome", "Vite": "vite", "Rust": "rust", "Redis": "redis",
-  "Docker": "docker", "Supabase": "supabase", "Tailwind": "tailwindcss", "Jest": "jest", "Vitest": "vitest", "CSS": "css", "Shopify": "shopify",
-  "OpenAI API": "c-spark", "FSRS": "c-cycle", "SuperMemo-2": "c-cycle", "Hanzi Writer": "c-brush", "Liquid": "c-drop", "Debugging": "c-bug",
+  "Cloudflare Workers": "cloudflareworkers", "Tailwind": "tailwindcss", "Jest": "jest", "Vitest": "vitest", "CSS": "css", "Shopify": "shopify",
+  "OpenAI API": "c-spark", "Jev": "c-spark", "FSRS": "c-cycle", "SuperMemo-2": "c-cycle", "Hanzi Writer": "c-brush", "Liquid": "c-drop", "Debugging": "c-bug",
 };

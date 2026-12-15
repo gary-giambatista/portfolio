@@ -126,6 +126,9 @@ export const replayIntro = () => { scrollTo({ top: 0 }); setTimeout(playIntro, 5
 export function initTimeline() {
   // The bar sticks under the nav exactly as the hero leaves; that's when the two come forward as one header.
   const nav = document.querySelector<HTMLElement>(".nav")!;
+  // The active badge's feathers drift only while the badge is on screen (the first entry is active even under the hero).
+  const badges = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("seen", e.isIntersecting)));
+  document.querySelectorAll(".active-badge").forEach(b => badges.observe(b));
   new IntersectionObserver(([e]) => [bar, nav].forEach(el => el.classList.toggle("stuck", !e.isIntersecting)), { rootMargin: `-${nav.offsetHeight}px 0px 0px` }).observe(document.querySelector(".hero")!);
   ruler.addEventListener("click", ev => {
     const d = (ev.target as Element).closest<HTMLElement>(".dot"); if (!d) return;
