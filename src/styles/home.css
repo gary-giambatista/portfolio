@@ -163,9 +163,10 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .entry.hidden { display: none; }
 
 .entry-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 380px); gap: 20px 40px; align-items: start; }
-.eyebrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 500 12px/1 var(--font-mono); color: var(--muted); letter-spacing: .03em; }
+.eyebrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font: 500 12px/1 var(--font-mono); color: var(--muted-on-mon); letter-spacing: .03em; }
 .kind { --cap: 26px; --cap-gap: 7px; display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); text-transform: uppercase; letter-spacing: .08em; font-size: 10.5px; overflow: hidden; }
-.project .kind { background: var(--indigo-soft); color: var(--indigo); border-color: transparent; }
+/* same badge as every other kind; only the text takes the projects' indigo */
+.project .kind { color: var(--indigo); }
 /* The badge's dyed end-cap: kikkō hanabishi for work, bishamon kikkō for projects, seigaiha for learning
    (tiles from PatternDyes.astro). Until the spine ink reaches the entry the badge is plain; then the cap grows
    out of its left edge and the pattern presses in like a stamp. */
@@ -199,7 +200,7 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .title-row { --title: clamp(26px, 3.2vw, 34px); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 12px 0 2px; }
 .entry .title-row h2 { margin: 0; font-size: var(--title); }
 /* the serif sits low in its line box, so the pill drops to sit midway between the capitals' and lowercase letters' centers */
-.active-badge { --pill: color-mix(in srgb, var(--active) 12%, var(--surface)); position: relative; top: calc(var(--title) * .1); isolation: isolate; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--active) 28%, transparent); border-radius: 99px; overflow: hidden; font: 500 11.5px/1 var(--font-mono); letter-spacing: .03em; color: var(--active); background: var(--pill); transition: padding .6s cubic-bezier(.3, .7, .3, 1);
+.active-badge { --pill: var(--surface); position: relative; top: calc(var(--title) * .1); isolation: isolate; display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border: 1px solid color-mix(in srgb, var(--active) 28%, transparent); border-radius: 99px; overflow: hidden; font: 500 11.5px/1 var(--font-mono); letter-spacing: .03em; color: var(--active); background: var(--pill); transition: padding .6s cubic-bezier(.3, .7, .3, 1);
   text-shadow: 1px 0 1px var(--pill), -1px 0 1px var(--pill), 0 1px 1px var(--pill), 0 -1px 1px var(--pill), 0 0 3px var(--pill), 0 0 5px var(--pill), 0 0 5px var(--pill); } /* the halo keeps the word clear of the feathers behind it */
 .entry.active .active-badge { padding-right: 18px; }
 .active-badge::before { content: ""; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; }
@@ -211,7 +212,7 @@ h1 { font-family: var(--font-display); font-weight: 800; font-size: clamp(40px, 
 .feathers::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, var(--pill) 8%, transparent); }
 @keyframes feathers { to { transform: translateX(11px); } }
 @media (prefers-reduced-motion: reduce) { .active-badge, .feathers { transition: none; } .feathers::before { animation: none; } }
-.entry .sub { font-size: 16px; color: var(--muted); margin: 0 0 14px; }
+.entry .sub { font-size: 16px; color: var(--muted-on-mon); margin: 0 0 14px; }
 .entry .sub b { color: var(--ink); font-weight: 500; }
 .entry ul.points { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; max-width: 62ch; }
 .entry ul.points li { padding-left: 18px; position: relative; text-wrap: pretty; }
